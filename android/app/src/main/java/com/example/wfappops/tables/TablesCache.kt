@@ -3,7 +3,7 @@ package com.example.wfappops.tables
 import android.content.Context
 import android.util.AtomicFile
 import com.example.wfappops.auth.data.AuthApi
-import com.example.wfappops.auth.data.AuthApiException
+import com.example.wfappops.core.model.ApiException
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -44,7 +44,7 @@ internal class TablesCache(context: Context, private val clockMillis: () -> Long
             fetch()
         } catch (error: IOException) {
             // Nunca se ocultan denegaciones de acceso ni errores de certificados con la caché.
-            if (!refresh && saved != null && error !is AuthApiException && error !is SSLException) {
+            if (!refresh && saved != null && error !is ApiException && error !is SSLException) {
                 return@withLock saved.second
             }
             throw error

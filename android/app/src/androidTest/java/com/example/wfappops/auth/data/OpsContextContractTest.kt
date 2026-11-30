@@ -1,5 +1,6 @@
 package com.example.wfappops.auth.data
 
+import com.example.wfappops.core.model.ApiException
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONArray
 import org.json.JSONObject
@@ -35,7 +36,7 @@ class OpsContextContractTest {
 
     @Test
     fun rejectsContextFromAnotherBusiness() {
-        assertThrows(AuthApiException::class.java) {
+        assertThrows(ApiException::class.java) {
             api.parseBusinessContext(response().toString(), "99")
         }
     }

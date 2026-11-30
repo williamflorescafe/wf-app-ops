@@ -1,7 +1,6 @@
 package com.example.wfappops.orders.model
 
 import java.time.Instant
-import org.json.JSONObject
 
 /** Simulación de pruebas separada de las líneas originales del servidor y vinculada a su versión. */
 internal data class LocalKitchenStatus(
@@ -11,21 +10,7 @@ internal data class LocalKitchenStatus(
     val preparationStartedAt: Instant?,
     val readyAt: Instant?,
     val deliveredAt: Instant?
-) {
-    fun encode(): JSONObject = JSONObject().put("version", version ?: JSONObject.NULL)
-        .put("serverStatus", serverStatus.name).put("status", status.name)
-        .put("preparing", preparationStartedAt?.toEpochMilli() ?: JSONObject.NULL)
-        .put("ready", readyAt?.toEpochMilli() ?: JSONObject.NULL)
-        .put("served", deliveredAt?.toEpochMilli() ?: JSONObject.NULL)
-
-    companion object {
-        fun decode(json: JSONObject) = LocalKitchenStatus(
-            if (json.isNull("version")) null else json.getInt("version"),
-            KitchenItemStatus.valueOf(json.getString("serverStatus")), KitchenItemStatus.valueOf(json.getString("status")),
-            json.instant("preparing"), json.instant("ready"), json.instant("served"))
-        private fun JSONObject.instant(key: String) = if (isNull(key)) null else Instant.ofEpochMilli(getLong(key))
-    }
-}
+)
 
 private fun OrderLine.localStatusKey(dispatch: Int, line: Int) = if (remoteUnitIds.isEmpty()) "local/$dispatch/$line"
     else "units/${remoteUnitIds.sorted().joinToString("/")}"

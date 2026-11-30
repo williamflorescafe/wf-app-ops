@@ -1,6 +1,8 @@
 package com.example.wfappops.orders.model
 
 import com.example.wfappops.notifications.NotificationHistory
+import com.example.wfappops.orders.data.readLocalKitchenStatus
+import com.example.wfappops.orders.data.toJson
 import java.time.Instant
 import org.junit.Assert.*
 import org.junit.Test
@@ -45,7 +47,7 @@ class LocalKitchenStatusTest {
         val stored = source().advance(time.plusSeconds(1))
         val visit = stored.visits.single()
         val restored = stored.copy(visits = listOf(visit.copy(localKitchenStatuses = visit.localKitchenStatuses.mapValues {
-            LocalKitchenStatus.decode(it.value.encode())
+            readLocalKitchenStatus(it.value.toJson())
         })))
         assertEquals(stored.current(), restored.current())
         assertEquals(KitchenItemStatus.IN_PREPARATION, restored.current().dispatchStatus)
@@ -57,7 +59,7 @@ class LocalKitchenStatusTest {
             val onScreen = displayed.current()
             val visit = displayed.visits.single()
             val disk = displayed.copy(visits = listOf(visit.copy(localKitchenStatuses = visit.localKitchenStatuses.mapValues {
-                LocalKitchenStatus.decode(it.value.encode())
+                readLocalKitchenStatus(it.value.toJson())
             })))
             displayed = disk.advanceLocalKitchenStatus(key, onScreen, 1, time.plusSeconds(2).plusNanos(987654321))
             assertEquals(status, displayed.current().dispatchStatus)

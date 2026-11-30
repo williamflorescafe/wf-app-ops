@@ -1,7 +1,7 @@
 package com.example.wfappops
 
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.example.wfappops.auth.model.TeamLocation
 import com.example.wfappops.orders.view.ApiOrderTableSheet
 import com.example.wfappops.orders.viewmodel.OrderUiState

@@ -24,7 +24,12 @@ import com.example.wfappops.ui.theme.WfThemeExtras
  * del mismo color, útil para estados "en curso".
  */
 @Composable
-internal fun StatusChip(label: String, tone: StatusTone, modifier: Modifier = Modifier, showDot: Boolean = false) {
+internal fun StatusChip(
+    label: String,
+    tone: StatusTone,
+    modifier: Modifier = Modifier,
+    showDot: Boolean = false
+) {
     val colors = WfThemeExtras.statusColors.of(tone)
     Row(
         modifier = modifier

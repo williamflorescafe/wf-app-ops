@@ -2,7 +2,7 @@ package com.example.wfappops.carta.data
 
 import android.content.Context
 import android.util.AtomicFile
-import com.example.wfappops.auth.data.AuthApiException
+import com.example.wfappops.core.model.ApiException
 import com.example.wfappops.carta.OpsMenu
 import com.example.wfappops.carta.parseOpsMenu
 import kotlinx.coroutines.sync.Mutex
@@ -44,7 +44,7 @@ internal class OpsMenuCache(context: Context, private val clock: () -> Long = Sy
                 }
                 result
             } catch (error: Exception) {
-                if (error is AuthApiException && error.status in setOf(401, 403, 404, 409)) file.delete()
+                if (error is ApiException && error.status in setOf(401, 403, 404, 409)) file.delete()
                 // Una caché vencida nunca habilita ventas con precio/disponibilidad no confirmados.
                 throw error
             }

@@ -1,0 +1,8 @@
+# Dependencias instaladas por herramientas auxiliares; no son código del proyecto.
+**/node_modules/
+
+# Archivos locales del IDE y del compilador.
+.idea/
+android/.idea/
+android/.kotlin/
+.codex-attachments/

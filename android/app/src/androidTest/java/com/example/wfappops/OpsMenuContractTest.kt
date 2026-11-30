@@ -1,7 +1,7 @@
 package com.example.wfappops
 
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.wfappops.auth.data.AuthApiException
+import com.example.wfappops.core.model.ApiException
 import com.example.wfappops.carta.*
 import com.example.wfappops.carta.data.OpsMenuCache
 import com.example.wfappops.orders.data.TableStore
@@ -111,7 +111,7 @@ class OpsMenuContractTest {
             now += 60_001
             cache.get(scope, "10", fetch = fetch)
             assertEquals(2, requests)
-            assertTrue(runCatching { cache.get(scope, "10", refresh = true) { throw AuthApiException(403) } }.isFailure)
+            assertTrue(runCatching { cache.get(scope, "10", refresh = true) { throw ApiException(403) } }.isFailure)
             cache.get(scope, "10", fetch = fetch)
             assertEquals(3, requests)
             now += 60_001

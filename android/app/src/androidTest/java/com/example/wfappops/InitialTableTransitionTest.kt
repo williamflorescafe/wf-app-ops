@@ -2,7 +2,7 @@ package com.example.wfappops
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.wfappops.orders.model.TableVisit
@@ -25,7 +25,7 @@ class InitialTableTransitionTest {
             WfTheme {
                 CreateOrderScreen(
                     state.value, Result.success(emptyList()), onLoadCatalog = { catalogLoads++ },
-                    onReload = {}, onOpenTable = {}, onAddProduct = {}, onChangeQuantity = { _, _ -> },
+                    onReload = {}, onAddProduct = {}, onChangeQuantity = { _, _ -> },
                     onSaveNote = { _, _ -> }, onSaveComment = {}, onSendToCashier = {}, onSendOrder = {},
                     onAdvanceLine = { _, _, _ -> }, onCancelLines = { _, _ -> },
                     onDismissKitchenUnavailable = {}, onCancel = {}

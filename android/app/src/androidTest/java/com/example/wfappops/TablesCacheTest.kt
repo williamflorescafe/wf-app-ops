@@ -1,7 +1,7 @@
 package com.example.wfappops
 
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.wfappops.auth.data.AuthApiException
+import com.example.wfappops.core.model.ApiException
 import com.example.wfappops.auth.model.TeamLocation
 import com.example.wfappops.tables.*
 import java.io.IOException
@@ -33,7 +33,7 @@ class TablesCacheTest {
         assertEquals(4, calls)
         now += 300001
         assertEquals(layout, cache.get(scope, "10") { throw IOException("offline") })
-        assertTrue(runCatching { cache.get(scope, "10") { throw AuthApiException(403) } }.exceptionOrNull() is AuthApiException)
+        assertTrue(runCatching { cache.get(scope, "10") { throw ApiException(403) } }.exceptionOrNull() is ApiException)
         assertTrue(runCatching { cache.get(scope, "10", refresh = true) { throw IOException("offline") } }.isFailure)
     }
 }

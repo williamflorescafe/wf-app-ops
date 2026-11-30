@@ -1,5 +1,6 @@
 package com.example.wfappops.auth.data
 
+import com.example.wfappops.core.model.ApiException
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONArray
 import org.json.JSONObject
@@ -32,7 +33,7 @@ class OpsTablesContractTest {
 
     @Test
     fun rejectsTablesFromAnotherLocation() {
-        assertThrows(AuthApiException::class.java) { api.parseTables(response().toString(), "99") }
+        assertThrows(ApiException::class.java) { api.parseTables(response().toString(), "99") }
     }
 
     @Test
@@ -40,7 +41,7 @@ class OpsTablesContractTest {
         val body = response()
         val areas = body.getJSONObject("data").getJSONArray("areas")
         areas.getJSONObject(1).getJSONArray("tables").getJSONObject(0).put("id", "900")
-        assertThrows(AuthApiException::class.java) { api.parseTables(body.toString(), "10") }
+        assertThrows(ApiException::class.java) { api.parseTables(body.toString(), "10") }
     }
 
     private fun response() = JSONObject("""

@@ -18,6 +18,7 @@ import android.os.VibratorManager
 import android.os.Vibrator
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import androidx.core.content.edit
 import androidx.core.app.Person
 import androidx.core.content.ContextCompat
 import com.example.wfappops.MainActivity
@@ -52,7 +53,7 @@ internal class ReadyProductNotifier(context: Context) {
             RingtoneManager.getActualDefaultRingtoneUri(app, RingtoneManager.TYPE_NOTIFICATION) != null)
         return NotificationReadiness(
             allowed = enabled(),
-            channelSound = soundConfigured && (channel?.importance ?: 0) >= NotificationManager.IMPORTANCE_DEFAULT,
+            channelSound = soundConfigured && channel.importance >= NotificationManager.IMPORTANCE_DEFAULT,
             hasVibrator = canVibrate,
             channelVibration = channel?.shouldVibrate() == true,
             deviceAudible = audio.ringerMode == AudioManager.RINGER_MODE_NORMAL && audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0,
@@ -95,12 +96,12 @@ internal class ReadyProductNotifier(context: Context) {
             preferences.getBoolean(PERMISSION_REQUESTED, false)
         ) return false
 
-        preferences.edit().putBoolean(PERMISSION_REQUESTED, true).apply()
+        preferences.edit { putBoolean(PERMISSION_REQUESTED, true) }
         return true
     }
 
     fun selectRecipient(recipient: ReadyNotificationRecipient?) = synchronized(syncLock) {
-        preferences.edit().putString(ACTIVE_RECIPIENT, recipient?.tag).apply()
+        preferences.edit { putString(ACTIVE_RECIPIENT, recipient?.tag) }
         manager.activeNotifications.forEach { active ->
             if (active.notification.channelId == CHANNEL && active.tag != recipient?.tag) {
                 manager.cancel(active.tag, active.id)
@@ -133,12 +134,12 @@ internal class ReadyProductNotifier(context: Context) {
                         group.mapNotNull { update.history.firstSeen[it.identity] }.maxOrNull() ?: now, first.locationName)
                 }
                 manager.notify(tag, NOTIFICATION_ID, buildNotification(recipient, entries, silent = !hasNewMessages && !remind))
-                preferences.edit().putStringSet("posted/$tag", postedKeys + current).apply()
+                preferences.edit { putStringSet("posted/$tag", postedKeys + current) }
             } catch (_: SecurityException) {
                 return@synchronized
             }
         }
-        preferences.edit().putStringSet(tag, current).apply()
+        preferences.edit { putStringSet(tag, current) }
     }
 
     private fun ensureChannel() {

@@ -1,9 +1,9 @@
 package com.example.wfappops
 
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.wfappops.auth.data.AuthApiException
+import com.example.wfappops.core.model.ApiException
 import com.example.wfappops.orders.view.OrderProductSheet
 import com.example.wfappops.ui.theme.WfTheme
 import org.junit.Assert.assertEquals
@@ -18,7 +18,7 @@ class OpsMenuErrorStateTest {
         var revalidated = 0
         compose.setContent { WfTheme {
             OrderProductSheet(emptyList(), false, false, 0,
-                Result.failure(AuthApiException(403, code = "client.menu_permission_missing")),
+                Result.failure(ApiException(403, code = "client.menu_permission_missing")),
                 onRetry = {}, onDismiss = {}, onAdd = {}, onRefresh = { revalidated++ })
         } }
         compose.onNodeWithText(app.getString(R.string.menu_access_title)).assertIsDisplayed()
