@@ -60,7 +60,7 @@ class OrderDispatchCardTest {
         compose.onNode(selected).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.order_cancel_lines)).assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, advances) }
-        compose.onNodeWithText(app.getString(R.string.order_clear_selection)).performClick()
+        compose.onNodeWithContentDescription(app.getString(R.string.order_clear_selection)).performClick()
         compose.onAllNodes(selected).assertCountEquals(0)
     }
 
@@ -70,8 +70,8 @@ class OrderDispatchCardTest {
             OrderLine("Café de prueba", 1, 100, kitchenStatus = KitchenItemStatus.DELIVERED)),
             note = "Todos los platos deben salir al mismo tiempo")
         compose.setContent { WfTheme { Column {
-            RegisteredDispatchCard(dispatch, 1, false, false, emptySet(), {}, null)
-            RegisteredDispatchCard(dispatch.copy(note = "Sin hielo"), 2, false, false, emptySet(), {}, null)
+            RegisteredDispatchCard(dispatch, 1, false, false, emptySet(), null)
+            RegisteredDispatchCard(dispatch.copy(note = "Sin hielo"), 2, false, false, emptySet(), null)
         } } }
         compose.onNodeWithText(app.getString(R.string.order_dispatch_delivered)).assertDoesNotExist()
         compose.onNodeWithText(dispatch.note!!).assertIsDisplayed()
@@ -115,7 +115,7 @@ class OrderDispatchCardTest {
         var advances = 0
         compose.setContent { WfTheme {
             val visit = service.value.withLocalKitchenStatuses().visits.single()
-            RegisteredDispatchCard(visit.dispatches.single(), 1, false, false, emptySet(), {}, null,
+            RegisteredDispatchCard(visit.dispatches.single(), 1, false, false, emptySet(), null,
                 selectionEnabled = false, statusActionsOnly = true,
                 onAdvanceLine = { index, _ ->
                     advances++
@@ -153,8 +153,10 @@ class OrderDispatchCardTest {
                     selected = selected.value,
                     busy = false,
                     markedLines = marked.value,
-                    onSelect = { selected.value = !selected.value },
-                    onToggleLine = if (selected.value) ({ index -> marked.value = setOf(index) }) else null,
+                    onToggleLine = { index ->
+                        marked.value = if (index in marked.value) emptySet() else setOf(index)
+                        selected.value = marked.value.isNotEmpty()
+                    },
                     onAdvanceLine = { _, _ -> advances++ }
                 )
             }
@@ -167,7 +169,7 @@ class OrderDispatchCardTest {
             assertTrue(selected.value)
             assertEquals(0, advances)
         }
-        compose.onNodeWithText("Espresso").assertIsDisplayed().performClick().assertIsOn()
+        compose.onNodeWithText("Espresso").assertIsDisplayed().assertIsOn()
         compose.onNodeWithText("Espresso").assertIsDisplayed().assertIsOn()
     }
 
@@ -211,8 +213,7 @@ class OrderDispatchCardTest {
     @Test
     fun confirmingCancellationClearsSelectionBeforeTheVisitRefreshes() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val title = context.getString(R.string.order_dispatch, 1)
-        val cancelSelection = context.getString(R.string.order_cancel_lines)
+        val cancelSelection = context.getString(R.string.order_cancel_product)
         val newDispatch = context.getString(R.string.order_new_dispatch)
         val dispatch = OrderDispatch(Instant.EPOCH, "Ana", listOf(OrderLine("Espresso", 1, 800)))
         val visit = TableVisit(id = "visit-1", table = 1, dispatches = listOf(dispatch))
@@ -222,11 +223,12 @@ class OrderDispatchCardTest {
             onCancelLines = { index, lines -> cancellation = index to lines }
         )
 
-        compose.onNodeWithText(title).performTouchInput { longClick() }
-        compose.onNodeWithText("Espresso").performClick().assertIsOn()
+        compose.onNodeWithText("Espresso").performTouchInput { longClick() }
+        compose.onNodeWithText("Espresso").assertIsOn()
+        compose.onNodeWithText(context.getString(R.string.fulfillment_actions)).performClick()
         compose.onNodeWithText(cancelSelection).performClick()
         compose.onNodeWithText(context.getString(R.string.order_cancel_reason)).performTextInput("Cliente desistió")
-        compose.onNode(hasText(cancelSelection) and hasAnyAncestor(isDialog())).performClick()
+        compose.onNode(hasText(context.getString(R.string.order_cancel_action)) and hasAnyAncestor(isDialog())).performClick()
 
         compose.runOnIdle { assertEquals(0 to setOf(0), cancellation) }
         compose.onNodeWithText(cancelSelection).assertDoesNotExist()

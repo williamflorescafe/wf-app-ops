@@ -43,7 +43,7 @@ class DraftHeaderDesignTest {
             RegisteredDispatchCard(OrderDispatch(Instant.now(), "Colaborador", listOf(
                 OrderLine("Latte", 1, 1200, options = listOf("null"), note = "Temperatura media.", kitchenStatus = KitchenItemStatus.IN_PREPARATION),
                 OrderLine("Cheesecake", 1, 1800, note = "Con salsa de frutos rojos.", kitchenStatus = KitchenItemStatus.READY)
-            ), note = note), 1, false, false, emptySet(), {}, null)
+            ), note = note), 1, false, false, emptySet(), null)
             OrderDraftCard(listOf(OrderLine("Americano", 3, 1400), OrderLine("Postre", 2, 900)),
                 false, 0, {}, { _, _ -> }, onComment = {}, time = "5:00 p. m.")
         } } }

@@ -218,6 +218,13 @@
     <string name="order_draft_comment_title">Comentario del próximo envío</string>
     <string name="order_edit_draft_comment">Agregar o editar comentario del próximo envío</string>
     <string name="order_comment_close">Cerrar</string>
+    <string name="order_edit_product_note">Editar nota</string>
+    <string name="order_remove_draft_product">Quitar del borrador</string>
+    <string name="order_cancel_product">Anular producto</string>
+    <plurals name="order_marked_count">
+        <item quantity="one">%d seleccionado</item>
+        <item quantity="other">%d seleccionados</item>
+    </plurals>
     <string name="order_clear_selection">Quitar selección</string>
     <string name="order_cashier_title">Cerrar y enviar a caja</string>
     <string name="order_cashier_send">Enviar a caja</string>

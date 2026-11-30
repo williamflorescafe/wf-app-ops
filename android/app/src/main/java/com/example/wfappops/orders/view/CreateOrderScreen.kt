@@ -64,6 +64,8 @@ import com.example.wfappops.ui.theme.WfThemeExtras
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+private data class ProductRow(val dispatchIndex: Int?, val lineIndex: Int) : java.io.Serializable
+
 private data class CashierAttention(val request: Int, val cardIndex: Int?, val message: Int)
 private data class SelectedFulfillment(val visit: TableVisit, val line: OrderLine, val action: FulfillmentAction)
 
@@ -106,9 +108,15 @@ internal fun CreateOrderScreen(
     val draftLocked = state.busy || visit?.pendingSend != null || visit?.pendingPreparation != null || visit?.pendingClose != null || visit?.closed == true
     var fulfillmentDecision by remember { mutableStateOf<SelectedFulfillment?>(null) }
     var showSendChoice by remember { mutableStateOf(false) }
-    var selectingDraft by rememberSaveable(visit?.id, draft) { mutableStateOf(false) }
-    var draftMarked by rememberSaveable(visit?.id, draft) { mutableStateOf(intArrayOf()) }
-    val selectedDraftLines = draftMarked.filterTo(mutableSetOf()) { it in draft.indices }
+    var choosingForSend by rememberSaveable(visit?.id, draft) { mutableStateOf(false) }
+    var markedRows by rememberSaveable(visit?.id, draft, visit?.dispatches) { mutableStateOf(arrayListOf<ProductRow>()) }
+    val selecting = choosingForSend || markedRows.isNotEmpty()
+    val hasSentSelection = markedRows.any { it.dispatchIndex != null }
+    val selectedDraftLines = markedRows.filter { it.dispatchIndex == null }.map { it.lineIndex }.toSet()
+    val singleRow = markedRows.singleOrNull()
+    val selectedIndex = singleRow?.dispatchIndex
+    val singleDraft = selectedDraftLines.singleOrNull()?.takeIf { singleRow != null }?.let(draft::getOrNull)
+    val singleSent = selectedIndex?.let { visit?.dispatches?.getOrNull(it)?.lines?.getOrNull(singleRow.lineIndex) }
     var cancellationVersion by remember { mutableStateOf<Int?>(null) }
     var cancellationReason by rememberSaveable { mutableStateOf("") }
     val busy = state.busy
@@ -137,9 +145,6 @@ internal fun CreateOrderScreen(
             }
         }
     }
-    var pulseNewDispatch by rememberSaveable { mutableStateOf(false) }
-    var selectedDispatchIndex by rememberSaveable { mutableStateOf<Int?>(null) }
-    var markedLines by rememberSaveable { mutableStateOf(intArrayOf()) }
     var confirmCancelLines by rememberSaveable { mutableStateOf(false) }
     var unitCancellationReason by rememberSaveable(visit?.id) { mutableStateOf("") }
     var unitCancellationVersion by rememberSaveable { mutableIntStateOf(0) }
@@ -155,21 +160,18 @@ internal fun CreateOrderScreen(
     var productCountAtOpening by rememberSaveable { mutableIntStateOf(state.addedProducts) }
 
     BackHandler(enabled = busy) {}
-    BackHandler(enabled = selectingDraft && !busy) { selectingDraft = false; draftMarked = intArrayOf() }
-    val selectedIndex = selectedDispatchIndex?.takeIf { index -> activeVisit?.dispatches?.getOrNull(index)?.let {
-        it.canceledAt == null && it.activeLines.isNotEmpty()
-    } == true }
-    val selectedDispatch = selectedIndex?.let { visit?.dispatches?.get(it) }
-    val canMarkLines = state.canUpdateLines && activeVisit != null && activeVisit.pendingCancellation == null && activeVisit.pendingSend == null && selectedDispatch?.lines?.any { it.canCancelUnitSelection() } == true
-    val selectedLines = markedLines.filterTo(mutableSetOf()) { index ->
-        canMarkLines && selectedDispatch.lines.getOrNull(index)?.canCancelUnitSelection() == true
-    }
-
-    fun selectDispatch(index: Int?) {
-        selectedDispatchIndex = index
-        markedLines = intArrayOf()
+    fun clearSelection() {
+        choosingForSend = false
+        markedRows = arrayListOf()
         confirmCancelLines = false
     }
+    fun toggleRow(row: ProductRow) {
+        markedRows = ArrayList(if (row in markedRows) markedRows - row else markedRows + row)
+        if (markedRows.isEmpty()) choosingForSend = false
+        confirmCancelLines = false
+    }
+    val canCancelSelected = singleSent?.canCancelUnitSelection() == true && state.canUpdateLines &&
+        activeVisit != null && !draftLocked && activeVisit.pendingCancellation == null
 
     val listState = rememberLazyListState()
     LaunchedEffect(failed, showProducts) {
@@ -207,7 +209,7 @@ internal fun CreateOrderScreen(
         handledComments = state.savedComments
     }
     LaunchedEffect(visit?.closed) { if (visit?.closed == true) confirmCashier = false }
-    BackHandler(enabled = selectedIndex != null && !busy) { selectDispatch(null) }
+    BackHandler(enabled = selecting && !busy) { clearSelection() }
 
     OpsScaffold(containerColor = WfThemeExtras.operationsBackground, snackbarHost = { SnackbarHost(cashierFeedback) }, topBar = {
         OrderTableHeader(
@@ -215,7 +217,7 @@ internal fun CreateOrderScreen(
             workerName = state.workerName,
             onSelectTable = if (activeVisit != null && activeVisit.remoteOrderId == null && !draftLocked) ({ openTablePicker() }) else null,
             onCancelOrder = if (activeVisit?.remoteOrderId != null && activeVisit.pendingSend == null && state.canCancelOrder) ({ cancellationVersion = activeVisit.remoteVersion }) else null,
-            onBack = { if (selectedIndex != null) selectDispatch(null) else onCancel() },
+            onBack = { if (selecting) clearSelection() else onCancel() },
             cashierBlocked = activeVisit?.remoteOrderId == null && !canSendToCashier,
             cashierEnabled = activeVisit?.remoteOrderId != null && !draftLocked && activeVisit.pendingCancellation == null || activeVisit?.apiBacked != true,
             onCashier = activeVisit?.let { openVisit ->
@@ -225,7 +227,7 @@ internal fun CreateOrderScreen(
                     } else if (canSendToCashier) {
                         confirmCashier = true
                     } else {
-                        selectDispatch(null)
+                        clearSelection()
                         val pendingIndex = openVisit.dispatches.indexOfFirst { dispatch ->
                             dispatch.activeLines.any { it.dispatchStatus != KitchenItemStatus.DELIVERED }
                         }.takeIf { it >= 0 }
@@ -257,33 +259,52 @@ internal fun CreateOrderScreen(
                 enabled = !busy, fullWidth = true, modifier = standaloneActionModifier)
         } else if (visit?.pendingCancellation != null) {
             WfButton(stringResource(R.string.order_retry_unit_cancellation), onClick = { onCancelUnits(-1, emptySet(), "", 0) }, enabled = !busy, fullWidth = true, modifier = standaloneActionModifier)
-        } else if (activeVisit != null && selectedIndex != null && !state.canUpdateLines) {
-            WfButton(stringResource(R.string.order_clear_selection), onClick = { selectDispatch(null) },
-                enabled = !busy, fullWidth = true, style = WfButtonStyle.SECONDARY,
-                modifier = standaloneActionModifier)
-        } else if (activeVisit != null && (selectedIndex == null || canMarkLines)) {
+        } else if (activeVisit != null) {
+            val itemActions = buildList {
+                if (!draftLocked && singleDraft != null) {
+                    add(ProductAction(R.string.order_edit_product_note, R.drawable.ic_order_comment, ActionTone.EDIT) {
+                        note = singleDraft.note.orEmpty()
+                        editingNote = singleDraft
+                    })
+                    add(ProductAction(R.string.order_remove_draft_product, R.drawable.ic_order_minus, ActionTone.REMOVE) {
+                        onChangeQuantity(singleDraft, -singleDraft.quantity)
+                    })
+                }
+                if (!draftLocked && singleSent != null) {
+                    availableActions(activeVisit, singleSent).forEach { action ->
+                        add(ProductAction(action.labelResource(), action.menuIcon(), ActionTone.SERVICE) {
+                            fulfillmentDecision = SelectedFulfillment(activeVisit, singleSent, action)
+                        })
+                    }
+                }
+                if (canCancelSelected) {
+                    add(ProductAction(R.string.order_cancel_product, R.drawable.ic_close, ActionTone.CANCEL) {
+                        unitCancellationReason = ""
+                        unitCancellationVersion = activeVisit.remoteVersion ?: 0
+                        confirmCancelLines = true
+                    })
+                }
+            }
             OrderBottomActions(
                 busy = busy, hasDraft = draft.isNotEmpty(), hasDispatches = activeVisit.dispatches.isNotEmpty(),
-                selectedCount = selectedIndex?.let { selectedLines.size },
+                selecting = selecting, selectedCount = markedRows.size, hasSentSelection = hasSentSelection,
+                actions = itemActions, onClear = ::clearSelection,
                 onAdd = {
-                    if (selectingDraft) { selectingDraft = false; draftMarked = intArrayOf() }
-                    else {
-                        pulseNewDispatch = false
+                    if (!selecting) {
                         productCountAtOpening = state.addedProducts
                         showProducts = true
                     }
                 },
                 onSend = {
+                    if (hasSentSelection) return@OrderBottomActions
                     if (activeVisit.pendingSend != null) onSendOrder()
                     else if (activeVisit.remoteTableId == null) openTablePicker()
-                    else if (selectingDraft) onSendSelection(selectedDraftLines.associateWith { draft[it].quantity })
+                    else if (selecting) onSendSelection(selectedDraftLines.associateWith { draft[it].quantity })
                     else if (draft.size == 1) onSendSelection(mapOf(0 to draft.single().quantity))
                     else showSendChoice = true
                 },
                 addingEnabled = !draftLocked,
-                selectingDraft = selectingDraft,
-                sendingEnabled = (!activeVisit.apiBacked || state.canSend) && (!selectingDraft || selectedDraftLines.size in 1..60),
-                onCancelLines = { unitCancellationReason = ""; unitCancellationVersion = activeVisit.remoteVersion ?: 0; confirmCancelLines = true }
+                sendingEnabled = (!activeVisit.apiBacked || state.canSend) && (!selecting || selectedDraftLines.size in 1..60)
             )
         }
     }) {
@@ -331,30 +352,19 @@ internal fun CreateOrderScreen(
                 }
                 if (visit != null) {
                     val realTracking = visit.remoteFulfillment.isNotEmpty()
-                    val canAdvance = realTracking && activeVisit != null && selectedIndex == null && !draftLocked
+                    val canAdvance = realTracking && activeVisit != null && !selecting && !draftLocked
                     items(visit.dispatches.size, key = { index -> "dispatch-$index" }) { index ->
                         RegisteredDispatchCard(
                             visit.dispatches[index], ordinal = visit.dispatches[index].sequence ?: (index + 1),
                             selectionEnabled = activeVisit != null,
                             statusActionsOnly = state.canSimulateLineStatus || realTracking,
                             canAdvanceLine = { line -> realTracking && line.dispatchStatus == KitchenItemStatus.READY && FulfillmentAction.DELIVER in availableActions(visit, line) },
-                            operations = if (realTracking) ({ line -> availableActions(visit, line) }) else null,
-                            onOperation = { line, action -> fulfillmentDecision = SelectedFulfillment(visit, line, action) },
-                            selected = selectedIndex == index,
+                            selected = selecting,
                             busy = draftLocked,
                             attentionRequest = cashierPulseRequest.takeIf { cashierAttention?.cardIndex == index } ?: 0,
-                            markedLines = if (selectedIndex == index) markedLines.toSet() else emptySet(),
-                            onSelect = {
-                                if (!busy) selectDispatch(if (selectedIndex == index) null else index)
-                            },
+                            markedLines = markedRows.filter { it.dispatchIndex == index }.map { it.lineIndex }.toSet(),
                             onToggleLine = if (activeVisit != null && !draftLocked) {
-                                { lineIndex ->
-                                    val current = if (selectedIndex == index) markedLines.toSet() else emptySet()
-                                    val next = if (lineIndex in current) current - lineIndex else current + lineIndex
-                                    selectedDispatchIndex = index.takeIf { next.isNotEmpty() }
-                                    markedLines = next.toIntArray()
-                                    confirmCancelLines = false
-                                }
+                                { lineIndex -> toggleRow(ProductRow(index, lineIndex)) }
                             } else null,
                             onAdvanceLine = if (canAdvance) {
                                 { lineIndex, expected -> onAdvanceLine(index, lineIndex, expected) }
@@ -364,10 +374,8 @@ internal fun CreateOrderScreen(
                     if (draft.isNotEmpty()) item(key = "draft") {
                         OrderDraftCard(
                             lines = draft,
-                            selecting = selectingDraft, markedLines = selectedDraftLines,
-                            onToggleLine = { index ->
-                                draftMarked = (if (index in selectedDraftLines) selectedDraftLines - index else selectedDraftLines + index).toIntArray()
-                            },
+                            selecting = selecting, markedLines = selectedDraftLines,
+                            onToggleLine = { index -> toggleRow(ProductRow(null, index)) },
                             busy = draftLocked,
                             attentionRequest = cashierPulseRequest.takeIf { cashierAttention?.cardIndex == visit.dispatches.size } ?: 0,
                             onEditNote = { line ->
@@ -421,7 +429,6 @@ internal fun CreateOrderScreen(
             catalog = catalog, onRetry = onLoadCatalog,
             onDismiss = {
                 showProducts = false
-                pulseNewDispatch = draft.isEmpty()
                 if (state.addedProducts > productCountAtOpening && draft.isNotEmpty()) draftFocusRequest++
             },
             onAdd = onAddProduct,
@@ -442,7 +449,7 @@ internal fun CreateOrderScreen(
             inlineActions = true, busy = busy, confirmEnabled = draft.size <= 60,
             onDismiss = { showSendChoice = false },
             onDismissAction = {
-                showSendChoice = false; selectDispatch(null); selectingDraft = true; draftMarked = intArrayOf(); draftFocusRequest++
+                showSendChoice = false; clearSelection(); choosingForSend = true; draftFocusRequest++
             },
             onConfirm = {
                 showSendChoice = false
@@ -460,9 +467,9 @@ internal fun CreateOrderScreen(
                 label = stringResource(R.string.order_cancel_reason), enabled = !busy)
         }
     }
-    if (confirmCancelLines && selectedIndex != null && selectedLines.isNotEmpty()) {
+    if (confirmCancelLines && selectedIndex != null && canCancelSelected) {
         WfDialog(
-            title = pluralStringResource(R.plurals.order_cancel_lines_title, selectedLines.size, selectedLines.size),
+            title = pluralStringResource(R.plurals.order_cancel_lines_title, 1, 1),
             message = stringResource(R.string.order_cancel_lines_hint),
             confirmLabel = stringResource(R.string.order_cancel_action),
             confirmEnabled = unitCancellationReason.trim().length in 3..255,
@@ -470,8 +477,8 @@ internal fun CreateOrderScreen(
             onDismiss = { confirmCancelLines = false },
             busy = busy,
             onConfirm = {
-                selectDispatch(null)
-                onCancelUnits(selectedIndex, selectedLines, unitCancellationReason, unitCancellationVersion)
+                clearSelection()
+                onCancelUnits(selectedIndex, setOf(singleRow.lineIndex), unitCancellationReason, unitCancellationVersion)
             }
         ) {
             OrderNoteField(unitCancellationReason, { unitCancellationReason = it.take(255) }, label = stringResource(R.string.order_cancel_reason), enabled = !busy)

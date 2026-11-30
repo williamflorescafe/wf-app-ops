@@ -14,8 +14,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -36,7 +34,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,7 +46,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,13 +54,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
@@ -79,11 +73,6 @@ import com.example.wfappops.orders.model.KitchenItemStatus
 import com.example.wfappops.orders.model.OrderDispatch
 import com.example.wfappops.orders.model.OrderLine
 import com.example.wfappops.orders.model.TableVisit
-import com.example.wfappops.orders.model.canCancelUnitSelection
-import com.example.wfappops.orders.model.FulfillmentAction
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.TextButton
 import com.example.wfappops.tables.tableActivityTime
 import com.example.wfappops.ui.components.WfButton
 import com.example.wfappops.ui.components.WfButtonStyle
@@ -144,7 +133,7 @@ internal fun OrderTableHeader(
                 )
             }
             if (onCancelOrder != null) androidx.compose.material3.TextButton(onClick = onCancelOrder, enabled = enabled) {
-                Text(stringResource(R.string.order_cancel_action), color = scheme.onPrimary)
+                Text(stringResource(R.string.order_cancel_title), color = scheme.onPrimary)
             }
             if (onCashier != null) {
                 val blockedLabel = stringResource(R.string.order_cashier_pending)
@@ -267,10 +256,11 @@ internal fun OrderDraftCard(
     time: String? = null,
     selecting: Boolean = false,
     markedLines: Set<Int> = emptySet(),
-    onToggleLine: (Int) -> Unit = {}
+    onToggleLine: ((Int) -> Unit)? = null
 ) {
+    val haptics = LocalHapticFeedback.current
     OrderSection(
-        stringResource(R.string.order_draft_status),
+        stringResource(R.string.order_draft_status), selected = lines.isNotEmpty() && markedLines.size == lines.size,
         draft = true, time = time, attentionRequest = attentionRequest,
         onComment = onComment, comment = comment, commentEnabled = !busy,
         commentLabel = stringResource(R.string.order_edit_draft_comment)
@@ -279,7 +269,13 @@ internal fun OrderDraftCard(
             if (index > 0) HorizontalDivider()
             OrderLineContent(line, onAdjust = if (selecting) null else ({ onAdjust(line, it) }), busy = busy,
                 onEditNote = if (selecting) null else ({ onEditNote(line) }),
-                marked = index in markedLines, onToggleMark = if (selecting) ({ onToggleLine(index) }) else null,
+                marked = index in markedLines, onToggleMark = onToggleLine?.takeIf { selecting }?.let { toggle -> { toggle(index) } },
+                onLongPress = onToggleLine?.let { toggle -> {
+                    if (index !in markedLines) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        toggle(index)
+                    }
+                } },
                 selectingForSend = selecting)
         }
     }
@@ -292,19 +288,16 @@ internal fun RegisteredDispatchCard(
     selected: Boolean,
     busy: Boolean,
     markedLines: Set<Int>,
-    onSelect: () -> Unit,
     onToggleLine: ((Int) -> Unit)?,
     onAdvanceLine: ((Int, KitchenItemStatus) -> Unit)? = null,
     attentionRequest: Int = 0,
     selectionEnabled: Boolean = true,
     statusActionsOnly: Boolean = false,
-    canAdvanceLine: (OrderLine) -> Boolean = { true },
-    operations: ((OrderLine) -> List<FulfillmentAction>)? = null,
-    onOperation: ((OrderLine, FulfillmentAction) -> Unit)? = null
+    canAdvanceLine: (OrderLine) -> Boolean = { true }
 ) {
     val haptics = LocalHapticFeedback.current
     val toggleLine = onToggleLine.takeIf { selectionEnabled && !busy && dispatch.canceledAt == null }
-    val allSelected = dispatch.lines.isNotEmpty() && dispatch.lines.indices.all { it in markedLines }
+    val allSelected = markedLines.isNotEmpty() && dispatch.lines.indices.all { dispatch.lines[it].isCanceled || it in markedLines }
     var showComment by rememberSaveable(dispatch.remoteId, ordinal) { mutableStateOf(false) }
     OrderSection(
         stringResource(R.string.order_dispatch, ordinal),
@@ -337,23 +330,14 @@ internal fun RegisteredDispatchCard(
                 showSelectionCheckbox = selected && canMark && toggleLine != null,
                 onLongPress = toggleLine?.takeIf { canMark }?.let { toggle ->
                     {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        if (index !in markedLines) toggle(index)
+                        if (index !in markedLines) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            toggle(index)
+                        }
                     }
                 }
             )
-            val choices = operations?.invoke(line).orEmpty()
-            if (!selected && !busy && choices.isNotEmpty() && onOperation != null) {
-                var menu by remember { mutableStateOf(false) }
-                Box {
-                    TextButton(onClick = { menu = true }) { Text(stringResource(R.string.fulfillment_actions)) }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        choices.forEach { choice -> DropdownMenuItem(
-                            text = { Text(stringResource(choice.labelResource())) },
-                            onClick = { menu = false; onOperation(line, choice) }) }
-                    }
-                }
-            }
+
         }
     }
     if (showComment) WfDialog(
@@ -372,7 +356,6 @@ private fun OrderSection(
     selected: Boolean = false,
     served: Boolean = false,
     canceled: Boolean = false,
-    onSelect: (() -> Unit)? = null,
     attentionRequest: Int = 0,
     onComment: (() -> Unit)? = null,
     comment: String? = null,
@@ -412,29 +395,13 @@ private fun OrderSection(
         served -> positive.content
         else -> scheme.onSurface
     }
-    val haptics = LocalHapticFeedback.current
-    val selectDispatch by rememberUpdatedState {
-        onSelect?.let {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            it()
-        }
-    }
-    val selectLabel = stringResource(R.string.order_select_dispatch)
-    val interaction = Modifier
-        .semantics {
-            if (!draft) this.selected = selected
-            if (onSelect != null) onLongClick(selectLabel) { selectDispatch(); true }
-        }
-        .then(if (onSelect == null) Modifier else Modifier.pointerInput(Unit) {
-            detectTapGestures(onLongPress = { selectDispatch() })
-        })
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = scheme.surfaceContainerLowest,
         border = border
     ) {
-        Column(interaction) {
+        Column(Modifier.semantics { this.selected = selected }) {
             Surface(color = headerColor, contentColor = headerContentColor) {
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = WfSize.minTouchTarget)
@@ -490,38 +457,40 @@ private fun OrderLineContent(
     showSelectionCheckbox: Boolean = false
 ) {
     val scheme = MaterialTheme.colorScheme
+    val editLabel = onEditNote?.let { stringResource(R.string.order_edit_note, line.product) }
     val interaction = when {
         onToggleMark != null -> Modifier
             .semantics { toggleableState = ToggleableState(marked) }
-            .combinedClickable(enabled = !busy, role = Role.Checkbox,
+            .combinedClickable(enabled = !busy, role = Role.Checkbox, hapticFeedbackEnabled = false,
                 onClick = onToggleMark, onLongClick = onLongPress)
         onAdvance != null && !statusActionsOnly -> Modifier.combinedClickable(
             enabled = !busy,
             role = Role.Button,
-            onClickLabel = advanceLabel,
+            hapticFeedbackEnabled = false, onClickLabel = advanceLabel,
             onClick = onAdvance,
             onLongClick = onLongPress
         )
-        onLongPress != null -> Modifier.combinedClickable(
-            enabled = !busy,
-            onClick = {},
+        onLongPress != null || onEditNote != null -> Modifier.combinedClickable(
+            enabled = !busy, role = Role.Button, onClickLabel = editLabel, hapticFeedbackEnabled = false,
+            onClick = { onEditNote?.invoke() },
             onLongClick = onLongPress
         )
         else -> Modifier
     }
     Surface(
         modifier = Modifier.fillMaxWidth().then(interaction),
-        color = if (marked) { if (selectingForSend || showSelectionCheckbox) scheme.primaryContainer else scheme.errorContainer } else Color.Transparent,
-        contentColor = if (marked) { if (selectingForSend || showSelectionCheckbox) scheme.onPrimaryContainer else scheme.onErrorContainer } else LocalContentColor.current,
+        color = Color.Transparent,
+        contentColor = LocalContentColor.current,
         shape = MaterialTheme.shapes.extraSmall
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WfSpacing.sm)) {
-        if (selectingForSend || showSelectionCheckbox) Box(Modifier.padding(start = WfSpacing.sm).size(26.dp), contentAlignment = Alignment.Center) {
-            if (marked) Icon(painterResource(R.drawable.ic_check_circle), null, Modifier.size(26.dp), tint = scheme.primary)
-            else Box(Modifier.size(24.dp).border(1.5.dp, scheme.primary, CircleShape))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WfSpacing.xs)) {
+        if (selectingForSend || showSelectionCheckbox) Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+            if (marked) Icon(painterResource(R.drawable.ic_check_circle), null, Modifier.size(16.dp),
+                tint = com.example.wfappops.ui.theme.ColorTokens.Success)
+            else Box(Modifier.size(15.dp).border(1.5.dp, scheme.primary, CircleShape))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WfSpacing.xs)) {
-            OrderLineDetails(line, busy, onAdjust, onEditNote,
+            OrderLineDetails(line, busy, onAdjust, onLongPress,
                 hideStatus = selectingForSend,
                 onStatusClick = if (statusActionsOnly) onAdvance ?: onDeliver else null,
                 statusClickLabel = advanceLabel ?: if (onDeliver != null) stringResource(R.string.order_confirm_delivery, line.product) else null)
@@ -546,7 +515,7 @@ private fun OrderLineDetails(
     line: OrderLine,
     busy: Boolean,
     onAdjust: ((Int) -> Unit)?,
-    onEditNote: (() -> Unit)?,
+    onLongPress: (() -> Unit)?,
     onStatusClick: (() -> Unit)? = null,
     statusClickLabel: String? = null,
     hideStatus: Boolean = false
@@ -560,11 +529,7 @@ private fun OrderLineDetails(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(WfSpacing.sm)
         ) {
-            val noteAction = stringResource(R.string.order_edit_note, line.product)
-            val product = Modifier.weight(1f)
-            val productTarget = if (onEditNote == null) product else product.heightIn(min = WfSize.minTouchTarget)
-                .clickable(enabled = !busy, onClickLabel = noteAction, role = Role.Button, onClick = onEditNote)
-            Column(productTarget, verticalArrangement = Arrangement.Center) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                 val typography = MaterialTheme.typography
                 Text(
                     line.product,
@@ -585,21 +550,12 @@ private fun OrderLineDetails(
                     shape = CircleShape, border = BorderStroke(1.dp, scheme.primary),
                     color = scheme.surface, contentColor = scheme.primary
                     ) {}
-                    val quantityColors = IconButtonDefaults.iconButtonColors(contentColor = scheme.primary)
                     Row(Modifier.width(112.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = { onAdjust(-1) }, enabled = !busy,
-                            modifier = Modifier.size(WfSize.minTouchTarget), colors = quantityColors
-                        ) {
-                            Icon(painterResource(R.drawable.ic_order_minus), stringResource(R.string.carta_quantity_less), Modifier.size(18.dp))
-                        }
+                        QuantityStep(R.drawable.ic_order_minus, R.string.carta_quantity_less, !busy,
+                            onClick = { onAdjust(-1) }, onLongPress = onLongPress)
                         Text(line.quantity.toString(), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
-                        IconButton(
-                            onClick = { onAdjust(1) }, enabled = !busy && line.quantity < Int.MAX_VALUE,
-                            modifier = Modifier.size(WfSize.minTouchTarget), colors = quantityColors
-                        ) {
-                            Icon(painterResource(R.drawable.ic_carta_add), stringResource(R.string.carta_quantity_more), Modifier.size(18.dp))
-                        }
+                        QuantityStep(R.drawable.ic_carta_add, R.string.carta_quantity_more, !busy && line.quantity < Int.MAX_VALUE,
+                            onClick = { onAdjust(1) }, onLongPress = onLongPress)
                     }
                 }
             } else {
@@ -619,6 +575,17 @@ private fun OrderLineDetails(
         if (!note.isNullOrBlank() && !note.equals("null", ignoreCase = true)) {
             StatusLabel(stringResource(R.string.order_note_text, note), scheme.surfaceContainer, scheme.onSurface)
         }
+    }
+}
+
+@Composable
+private fun QuantityStep(icon: Int, description: Int, enabled: Boolean, onClick: () -> Unit, onLongPress: (() -> Unit)?) {
+    Box(Modifier.size(WfSize.minTouchTarget).combinedClickable(
+        enabled = enabled, role = Role.Button, onClick = onClick,
+        onLongClick = onLongPress, hapticFeedbackEnabled = false
+    ), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), stringResource(description), Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else .38f))
     }
 }
 
