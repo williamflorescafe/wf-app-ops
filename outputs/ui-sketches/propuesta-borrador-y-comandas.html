@@ -1,0 +1,142 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+#ops-review-proposal { --op-bg:light-dark(#f7f6f2,#20221e); --op-card:light-dark(#ffffff,#2b2e27); --op-ink:light-dark(#20251d,#f1f3ed); --op-muted:light-dark(#686e61,#b4bbab); --op-line:light-dark(#dedfd6,#494f41); --op-olive:light-dark(#46523a,#bdd0a7); --op-on-olive:light-dark(#ffffff,#24301b); --op-soft:light-dark(#eaf0e4,#35402e); --op-green:light-dark(#2bdc65,#6be58d); --op-radius:18px; --op-gap:12px; font-family:Inter,system-ui,sans-serif; color:var(--op-ink); }
+#ops-review-proposal * { box-sizing:border-box; }
+#ops-review-proposal .op-stage { padding:20px 0; }
+#ops-review-proposal .op-phone { max-width:414px; width:100%; margin:auto; background:var(--op-bg); border:1px solid var(--op-line); border-radius:24px; overflow:hidden; }
+#ops-review-proposal .op-titlebar { display:flex; align-items:center; gap:12px; padding:18px 16px; background:var(--op-olive); color:var(--op-on-olive); }
+#ops-review-proposal .op-titlebar strong { font-size:20px; font-weight:600; }
+#ops-review-proposal .op-titlebar .op-spacer { flex:1; }
+#ops-review-proposal button { font:inherit; color:inherit; }
+#ops-review-proposal .op-icon { width:42px; height:42px; padding:10px; display:inline-flex; align-items:center; justify-content:center; border:0; border-radius:50%; background:transparent; flex:none; }
+#ops-review-proposal .op-content { padding:16px; }
+#ops-review-proposal .op-context { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; margin-bottom:16px; }
+#ops-review-proposal .op-owner { padding:9px 0; min-width:0; }
+#ops-review-proposal small { font-size:12px; color:var(--op-muted); }
+#ops-review-proposal .op-owner strong { display:block; margin-top:5px; font-size:14px; font-weight:500; }
+#ops-review-proposal .op-table-button { border:1px solid var(--op-olive); border-radius:14px; background:var(--op-card); color:var(--op-olive); padding:9px 12px; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:6px; }
+#ops-review-proposal .op-table-button strong { display:block; font-size:14px; font-weight:600; margin-top:4px; }
+#ops-review-proposal .op-choices { background:var(--op-card); border:1px solid var(--op-line); padding:8px; border-radius:14px; margin:0 0 16px; display:flex; flex-wrap:wrap; gap:8px; }
+#ops-review-proposal .op-choices[hidden] { display:none; }
+#ops-review-proposal .op-choice { border:1px solid var(--op-line); padding:10px; border-radius:10px; background:var(--op-card); color:var(--op-olive); flex:1; }
+#ops-review-proposal .op-draft { background:var(--op-card); border:1px solid var(--op-line); border-radius:var(--op-radius); overflow:hidden; }
+#ops-review-proposal .op-draft-header { display:flex; gap:8px; align-items:center; background:var(--op-soft); padding:4px 12px; }
+#ops-review-proposal .op-draft-header strong { font-weight:600; font-size:16px; }
+#ops-review-proposal .op-draft-header small { margin-left:auto; }
+#ops-review-proposal .op-note { margin:14px 12px 10px; display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:start; font-size:12px; line-height:1.45; }
+#ops-review-proposal .op-note span:first-child { color:var(--op-muted); font-weight:500; }
+#ops-review-proposal .op-labels, #ops-review-proposal .op-product { display:grid; grid-template-columns:minmax(0,1fr) 106px 69px; gap:8px; align-items:center; margin:0 12px; }
+#ops-review-proposal .op-labels { padding:8px 0 10px; border-bottom:1px solid var(--op-line); font-size:12px; color:var(--op-muted); }
+#ops-review-proposal .op-labels span:nth-child(2) { text-align:center; }
+#ops-review-proposal .op-labels span:last-child { text-align:right; }
+#ops-review-proposal .op-product { padding:16px 0; }
+#ops-review-proposal .op-product-name { font-size:14px; font-weight:500; overflow-wrap:anywhere; line-height:1.4; }
+#ops-review-proposal .op-product-price { font-size:14px; text-align:right; font-weight:600; white-space:nowrap; }
+#ops-review-proposal .op-quantity { display:flex; align-items:center; justify-content:space-around; border:1px solid var(--op-line); border-radius:22px; color:var(--op-olive); height:42px; font-size:14px; }
+#ops-review-proposal .op-quantity button { background:transparent; border:0; min-width:34px; min-height:40px; padding:0; }
+#ops-review-proposal .op-actionarea { margin-top:36px; padding:16px; border-top:1px solid var(--op-line); background:var(--op-card); }
+#ops-review-proposal .op-total { display:flex; justify-content:space-between; font-size:14px; margin-bottom:12px; }
+#ops-review-proposal .op-total strong { font-weight:600; }
+#ops-review-proposal .op-actions { display:flex; gap:10px; }
+#ops-review-proposal .op-action { display:flex; align-items:center; justify-content:center; gap:8px; border:1px solid var(--op-line); border-radius:26px; padding:13px 12px; background:var(--op-card); color:var(--op-olive); font-size:14px; flex:1; min-height:48px; }
+#ops-review-proposal .op-action.op-primary { background:var(--op-olive); color:var(--op-on-olive); border-color:var(--op-olive); }
+#ops-review-proposal .op-action:disabled { opacity:.5; }
+#ops-review-proposal .op-actions svg { width:20px; height:20px; }
+#ops-review-proposal .op-list-title { display:flex; align-items:center; justify-content:space-between; margin:6px 0 16px; }
+#ops-review-proposal .op-list-title h2 { margin:0; font-size:22px; font-weight:600; }
+#ops-review-proposal .op-filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px; }
+#ops-review-proposal .op-filter { border:1px solid var(--op-line); border-radius:24px; padding:11px 13px; font-size:13px; background:var(--op-card); color:var(--op-muted); }
+#ops-review-proposal .op-filter[aria-pressed=true] { background:var(--op-olive); border-color:var(--op-olive); color:var(--op-on-olive); }
+#ops-review-proposal .op-section-label { display:flex; justify-content:space-between; margin:18px 0 9px; color:var(--op-muted); font-size:12px; font-weight:500; }
+#ops-review-proposal .op-order { display:block; text-align:left; width:100%; border:1px solid var(--op-line); border-left:4px solid var(--op-muted); border-radius:var(--op-radius); padding:var(--op-gap) 12px; background:var(--op-card); color:var(--op-ink); margin-bottom:10px; min-height:84px; }
+#ops-review-proposal .op-order.served { border-left-color:var(--op-green); }
+#ops-review-proposal .op-order-head { display:flex; gap:10px; align-items:center; }
+#ops-review-proposal .op-order-head strong { font-size:16px; font-weight:600; }
+#ops-review-proposal .op-order-head time { margin-left:auto; font-size:12px; color:var(--op-muted); }
+#ops-review-proposal .op-order-bottom { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:9px; font-size:13px; color:var(--op-muted); }
+#ops-review-proposal .op-empty { padding:24px 8px 40px; text-align:center; font-size:14px; color:var(--op-muted); }
+#ops-review-proposal .op-footer { display:flex; gap:12px; align-items:center; margin-top:20px; padding:15px 8px; border-top:1px solid var(--op-line); font-size:12px; color:var(--op-muted); }
+#ops-review-proposal .op-footer span { flex:1; text-align:center; }
+#ops-review-proposal .op-footer .op-active { color:var(--op-olive); font-weight:600; }
+#ops-review-proposal .op-footer .op-plus { display:flex; align-items:center; justify-content:center; flex:none; width:44px; height:44px; border-radius:50%; background:var(--op-olive); color:var(--op-on-olive); }
+#ops-review-proposal [hidden] { display:none!important; }
+@media(max-width:370px) { #ops-review-proposal .op-context { grid-template-columns:1fr; } #ops-review-proposal .op-labels,#ops-review-proposal .op-product { grid-template-columns:minmax(0,1fr) 94px 63px; gap:5px; } #ops-review-proposal .op-filter { padding:10px; } }
+</style>
+<div id="ops-review-proposal">
+  <div class="nav nav-pills" role="tablist" aria-label="Pantalla propuesta">
+    <button class="nav-link active" id="op-draft-tab" role="tab" aria-controls="op-draft-panel" aria-selected="true" type="button">Borrador</button>
+    <button class="nav-link" id="op-list-tab" role="tab" aria-controls="op-list-panel" aria-selected="false" type="button">Mis comandas</button>
+  </div>
+  <section id="op-draft-panel" role="tabpanel" aria-labelledby="op-draft-tab" class="op-stage viz-dotted-background">
+    <div class="op-phone" aria-label="Propuesta del borrador">
+      <div class="op-titlebar"><i data-lucide="chevron-left" aria-hidden="true"></i><strong>Borrador</strong></div>
+      <div class="op-content">
+        <div class="op-context">
+          <div class="op-owner"><small>Encargado</small><strong>Álvaro Gallegos</strong></div>
+          <button class="op-table-button cursor-interaction" type="button" aria-expanded="false" aria-controls="op-table-choices"><span><small>Mesa</small><strong id="op-selected-table">Sin seleccionar</strong></span><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <div id="op-table-choices" class="op-choices" aria-label="Elegir mesa" hidden>
+          <button type="button" class="op-choice cursor-interaction" data-table="1">Mesa 1</button><button type="button" class="op-choice cursor-interaction" data-table="2">Mesa 2</button><button type="button" class="op-choice cursor-interaction" data-table="3">Mesa 3</button>
+        </div>
+        <div class="op-draft">
+          <div class="op-draft-header"><strong>Borrador</strong><button class="op-icon cursor-interaction" type="button" id="op-comment-toggle" aria-label="Mostrar u ocultar comentario" aria-expanded="true"><i data-lucide="message-square" aria-hidden="true"></i></button><small id="op-units">1 unidad</small><i data-lucide="chevron-up" aria-hidden="true"></i></div>
+          <div class="op-note" id="op-note-preview"><span>Comentario</span><span>Quiero que todos los platos salgan al mismo tiempo.</span></div>
+          <div class="op-labels"><span>Producto</span><span>Cant.</span><span>Precio</span></div>
+          <div class="op-product"><div class="op-product-name">Iced americano</div><div class="op-quantity"><button class="cursor-interaction" type="button" id="op-minus" aria-label="Quitar una unidad">−</button><span id="op-quantity">1</span><button class="cursor-interaction" type="button" id="op-plus" aria-label="Agregar una unidad">+</button></div><div class="op-product-price" id="op-price">S/ 14.00</div></div>
+        </div>
+      </div>
+      <div class="op-actionarea"><div class="op-total"><span>Total del borrador</span><strong id="op-total">S/ 14.00</strong></div><div class="op-actions"><button class="op-action cursor-interaction" type="button" id="op-products"><i data-lucide="plus" aria-hidden="true"></i>Productos</button><button class="op-action op-primary" type="button" id="op-send" disabled><i data-lucide="send" aria-hidden="true"></i>Enviar</button></div></div>
+    </div>
+  </section>
+  <section id="op-list-panel" role="tabpanel" aria-labelledby="op-list-tab" class="op-stage viz-dotted-background" hidden>
+    <div class="op-phone" aria-label="Propuesta de Mis comandas">
+      <div class="op-content">
+        <div class="op-list-title"><h2>Mis comandas</h2><small>Hoy</small></div>
+        <div class="op-filters" aria-label="Estado de las comandas"><button class="op-filter cursor-interaction" type="button" data-filter="all" aria-pressed="true">Todos</button><button class="op-filter cursor-interaction" type="button" data-filter="preparing" aria-pressed="false">En preparación</button><button class="op-filter cursor-interaction" type="button" data-filter="ready" aria-pressed="false">Listo</button></div>
+        <div id="op-all-orders">
+          <div class="op-section-label"><span>Borradores</span><span>2</span></div>
+          <button class="op-order cursor-interaction op-open-draft" type="button"><div class="op-order-head"><strong>Borrador</strong><time>3:03 p. m.</time></div><div class="op-order-bottom"><span><span id="op-list-table">Sin mesa</span> · <span id="op-list-units">1 producto</span></span><i data-lucide="chevron-right" aria-hidden="true"></i></div></button>
+          <button class="op-order cursor-interaction op-open-draft" type="button"><div class="op-order-head"><strong>Borrador</strong><time>3:00 p. m.</time></div><div class="op-order-bottom"><span>Sin mesa · 2 productos</span><i data-lucide="chevron-right" aria-hidden="true"></i></div></button>
+          <div class="op-section-label"><span>Enviadas</span><span>1</span></div>
+          <div class="op-order served"><div class="op-order-head"><strong>#000002</strong><span>Mesa 2</span><time>2:49 p. m.</time></div><div class="op-order-bottom"><span>3 productos servidos</span><i data-lucide="chevron-down" aria-hidden="true"></i></div></div>
+        </div>
+        <div id="op-empty-filter" class="op-empty" role="status" hidden>No hay comandas con este estado.</div>
+      </div>
+      <div class="op-footer"><span class="op-active">Inicio</span><span>Comandas</span><span class="op-plus"><i data-lucide="plus" aria-hidden="true"></i></span><span>Mesas</span><span>Perfil</span></div>
+    </div>
+  </section>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('ops-review-proposal');
+  const saved = window.openai?.widgetState?.modelContent || {};
+  const state = { quantity:Number.isInteger(saved.quantity) && saved.quantity > 0 ? Math.min(saved.quantity,20) : 1,
+    table:['1','2','3'].includes(saved.table) ? saved.table : null, radius:18, compact:true };
+  const byId = id => root.querySelector('#'+id);
+  const picker = root.querySelector('.op-table-button');
+  const rememberChoice = () => window.openai?.setWidgetState?.({modelContent:{quantity:state.quantity,table:state.table},privateContent:null})?.catch(()=>{});
+  function render() {
+    byId('op-selected-table').textContent = state.table ? 'Mesa '+state.table : 'Sin seleccionar';
+    byId('op-list-table').textContent = state.table ? 'Mesa '+state.table : 'Sin mesa';
+    byId('op-quantity').textContent = state.quantity;
+    byId('op-units').textContent = state.quantity+(state.quantity===1?' unidad':' unidades');
+    byId('op-list-units').textContent = state.quantity+(state.quantity===1?' producto':' productos');
+    const amount = 'S/ '+(14*state.quantity).toFixed(2);
+    byId('op-price').textContent=amount; byId('op-total').textContent=amount;
+    byId('op-minus').disabled=state.quantity<=1; byId('op-plus').disabled=state.quantity>=20;
+    byId('op-send').disabled=!state.table;
+    root.style.setProperty('--op-radius',state.radius+'px');
+    root.style.setProperty('--op-gap',state.compact?'12px':'18px');
+  }
+  picker.addEventListener('click',()=>{const expanded=picker.getAttribute('aria-expanded')!=='true'; picker.setAttribute('aria-expanded',String(expanded)); byId('op-table-choices').hidden=!expanded;});
+  root.querySelectorAll('[data-table]').forEach(button=>button.addEventListener('click',()=>{state.table=button.dataset.table; byId('op-table-choices').hidden=true; picker.setAttribute('aria-expanded','false'); render(); rememberChoice();}));
+  byId('op-plus').addEventListener('click',()=>{state.quantity=Math.min(state.quantity+1,20);render();rememberChoice();});
+  byId('op-minus').addEventListener('click',()=>{state.quantity=Math.max(state.quantity-1,1);render();rememberChoice();});
+  byId('op-comment-toggle').addEventListener('click',()=>{const expanded=byId('op-comment-toggle').getAttribute('aria-expanded')!=='true';byId('op-comment-toggle').setAttribute('aria-expanded',String(expanded));byId('op-note-preview').hidden=!expanded;});
+  root.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{root.querySelectorAll('[data-filter]').forEach(peer=>peer.setAttribute('aria-pressed',String(peer===button))); const empty=button.dataset.filter!=='all';byId('op-all-orders').hidden=empty;byId('op-empty-filter').hidden=!empty;}));
+  root.querySelectorAll('.op-open-draft').forEach(button=>button.addEventListener('click',()=>byId('op-draft-tab').click()));
+  window.addEventListener('openai:set_globals',event=>{const next=event.detail?.globals?.widgetState?.modelContent;if(next){state.table=['1','2','3'].includes(next.table)?next.table:null;state.quantity=Number.isInteger(next.quantity)?Math.max(1,Math.min(next.quantity,20)):1;render();}});
+  render();
+  if(globalThis.Tweak){const tweak=new Tweak({container:root,onChange:render});tweak.addToggle(state,'compact',{label:'Tarjetas compactas'});tweak.addSlider(state,'radius',{label:'Redondeado',min:12,max:24,step:2,unit:'px'});}
+})();
+</script>

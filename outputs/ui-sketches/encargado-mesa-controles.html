@@ -1,0 +1,87 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+#ops-controls-sketch .oc-stage{min-height:390px;padding:20px 8px;display:flex;justify-content:center;align-items:flex-start}
+#ops-controls-sketch .oc-phone{--paper:light-dark(#fff,#292d25);--background:light-dark(#f4f4f4,#20221e);--ink:light-dark(#20251e,#edf2e8);--muted:light-dark(#626b5b,#b5c1ac);--border:light-dark(#d5dbce,#515c47);--olive:light-dark(#46523a,#c1d4ad);--bar:light-dark(#46523a,#303f27);--bar-text:light-dark(#fff,#f5f8f0);--soft:light-dark(#edf1e8,#36432e);--note:light-dark(#dfe5d8,#44533b);width:100%;max-width:420px;background:var(--background);color:var(--ink);font-family:Inter,system-ui,sans-serif;border:1px solid var(--border);border-radius:18px;overflow:hidden;position:relative}
+#ops-controls-sketch .oc-phone *{box-sizing:border-box}
+#ops-controls-sketch .oc-bar{display:flex;align-items:center;gap:14px;background:var(--bar);color:var(--bar-text);height:58px;padding:0 16px}
+#ops-controls-sketch .oc-bar strong{font-size:20px;font-weight:600;flex:1}
+#ops-controls-sketch .oc-bar svg{width:20px;height:20px;flex:none}
+#ops-controls-sketch .oc-disabled{opacity:.4}
+#ops-controls-sketch .oc-strip{--spacing:12px;--radius:12px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;padding:var(--spacing);background:var(--paper);border-bottom:1px solid var(--border)}
+#ops-controls-sketch .oc-field{min-width:0}
+#ops-controls-sketch .oc-label{display:block;font-size:11px;color:var(--muted);margin:0 0 6px 3px}
+#ops-controls-sketch .oc-control{display:flex;align-items:center;gap:6px;min-height:44px;border:1px solid var(--border);border-radius:var(--radius);background:var(--soft);padding:6px 8px}
+#ops-controls-sketch .oc-identity{display:flex;gap:4px;align-items:center;min-width:0;flex:1;font-size:14px;font-weight:500;color:var(--olive)}
+#ops-controls-sketch .oc-identity svg{width:16px;height:16px;flex:none}
+#ops-controls-sketch .oc-identity span{overflow-wrap:anywhere}
+#ops-controls-sketch button{font-family:inherit}
+#ops-controls-sketch .oc-change{border:0;border-radius:7px;padding:6px 7px;min-height:30px;font-size:11px;font-weight:500;background:var(--bar);color:var(--bar-text);flex:none}
+#ops-controls-sketch .oc-flat{gap:0;padding:var(--spacing) 0}
+#ops-controls-sketch .oc-flat .oc-field{padding:0 13px}
+#ops-controls-sketch .oc-flat .oc-field+.oc-field{border-left:1px solid var(--border)}
+#ops-controls-sketch .oc-flat .oc-control{border:0;border-radius:0;padding:0;background:var(--paper);min-height:32px;flex-wrap:wrap}
+#ops-controls-sketch .oc-flat .oc-label{margin-left:0;margin-bottom:4px}
+#ops-controls-sketch .oc-flat .oc-change{background:var(--soft);color:var(--olive);padding:6px 8px}
+#ops-controls-sketch .oc-draft{border:1px solid var(--olive);background:var(--paper);border-radius:15px;margin:14px 12px 30px;overflow:hidden}
+#ops-controls-sketch .oc-heading{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--soft);min-height:50px;font-size:14px;font-weight:500}
+#ops-controls-sketch .oc-note{display:flex;gap:4px;align-items:center;background:var(--note);color:var(--muted);border-radius:24px;padding:8px;font-size:11px;font-weight:400}
+#ops-controls-sketch .oc-note svg{width:15px;height:15px}
+#ops-controls-sketch .oc-time{margin-left:auto;display:flex;align-items:center;gap:2px;white-space:nowrap;font-size:11px;font-weight:500}
+#ops-controls-sketch .oc-time svg{width:15px;height:15px}
+#ops-controls-sketch .oc-product{display:grid;grid-template-columns:minmax(0,1fr) 84px 65px;gap:8px;padding:18px 10px;align-items:center;font-size:14px}
+#ops-controls-sketch .oc-quantity{display:flex;align-items:center;justify-content:space-around;height:40px;border:1px solid var(--olive);border-radius:22px;color:var(--olive)}
+#ops-controls-sketch .oc-price{font-weight:600;text-align:right;white-space:nowrap}
+#ops-controls-sketch .oc-overlay{position:absolute;inset:0;display:flex;align-items:flex-end;padding:10px;background:light-dark(#0005,#0009);z-index:4}
+#ops-controls-sketch .oc-sheet{width:100%;padding:16px;background:var(--paper);border-radius:16px;color:var(--ink)}
+#ops-controls-sketch .oc-sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;font-weight:500}
+#ops-controls-sketch .oc-close{background:var(--soft);color:var(--olive);border:0;border-radius:50%;width:36px;height:36px;display:grid;place-items:center}
+#ops-controls-sketch .oc-close svg{width:18px;height:18px}
+#ops-controls-sketch .oc-tables{display:flex;flex-wrap:wrap;gap:8px}
+#ops-controls-sketch .oc-table{border:1px solid var(--border);background:var(--soft);color:var(--olive);padding:10px 14px;min-height:44px;border-radius:10px;font-size:14px}
+#ops-controls-sketch [hidden]{display:none!important}
+@media(max-width:350px){#ops-controls-sketch .oc-strip{gap:7px;--spacing:9px}#ops-controls-sketch .oc-control{gap:4px;padding:5px 6px}#ops-controls-sketch .oc-identity{font-size:13px}#ops-controls-sketch .oc-change{padding:6px 5px}#ops-controls-sketch .oc-flat{gap:0}#ops-controls-sketch .oc-flat .oc-field{padding:0 9px}}
+</style>
+<div id="ops-controls-sketch" class="viz-carousel viz-dotted-background" aria-label="Encargado y mesa con acción Cambiar" data-previous-label="Anterior" data-next-label="Siguiente">
+  <section data-variant="Controles separados" aria-label="Controles separados">
+    <div class="oc-stage"><div class="oc-phone">
+      <div class="oc-bar"><i data-lucide="chevron-left" aria-hidden="true"></i><strong>Borrador #1</strong><i class="oc-disabled" data-lucide="store" aria-hidden="true"></i></div>
+      <div class="oc-strip" id="oc-separated" aria-label="Controles separados">
+        <div class="oc-field"><span class="oc-label">Encargado</span><div class="oc-control"><div class="oc-identity"><i data-lucide="user-round" aria-hidden="true"></i><span>Álvaro G.</span></div><button type="button" class="oc-change cursor-interaction" data-staff aria-label="Cambiar encargado">Cambiar</button></div></div>
+        <div class="oc-field"><span class="oc-label">Mesa</span><div class="oc-control"><div class="oc-identity" aria-live="polite"><i data-lucide="armchair" aria-hidden="true"></i><span data-table-value>4</span></div><button type="button" class="oc-change cursor-interaction" data-open="oc-tables-separated" aria-label="Cambiar mesa" aria-haspopup="dialog" aria-expanded="false">Cambiar</button></div></div>
+      </div>
+      <div class="oc-draft"><div class="oc-heading"><span>Borrador</span><span class="oc-note"><i data-lucide="message-square" aria-hidden="true"></i>Agregar nota</span><span class="oc-time">4:32 p. m.<i data-lucide="chevron-up" aria-hidden="true"></i></span></div><div class="oc-product"><span>Iced cappuccino</span><div class="oc-quantity"><span>−</span><span>1</span><span>+</span></div><span class="oc-price">S/ 14.00</span></div></div>
+      <div class="oc-overlay" id="oc-tables-separated" hidden><div class="oc-sheet" role="dialog" aria-modal="true" aria-label="Elegir mesa"><div class="oc-sheet-head"><span>Elegir mesa</span><button class="oc-close cursor-interaction" type="button" data-close aria-label="Cerrar"><i data-lucide="x" aria-hidden="true"></i></button></div><div class="oc-tables"><button class="oc-table cursor-interaction" data-pick="1">Mesa 1</button><button class="oc-table cursor-interaction" data-pick="2">Mesa 2</button><button class="oc-table cursor-interaction" data-pick="4">Mesa 4</button><button class="oc-table cursor-interaction" data-pick="sin asignar">Sin asignar</button></div></div></div>
+    </div></div>
+  </section>
+  <section data-variant="Franja unificada" aria-label="Franja unificada" hidden>
+    <div class="oc-stage"><div class="oc-phone">
+      <div class="oc-bar"><i data-lucide="chevron-left" aria-hidden="true"></i><strong>Borrador #1</strong><i class="oc-disabled" data-lucide="store" aria-hidden="true"></i></div>
+      <div class="oc-strip oc-flat" id="oc-unified" aria-label="Franja unificada">
+        <div class="oc-field"><span class="oc-label">Encargado</span><div class="oc-control"><div class="oc-identity"><i data-lucide="user-round" aria-hidden="true"></i><span>Álvaro G.</span></div><button type="button" class="oc-change cursor-interaction" data-staff aria-label="Cambiar encargado">Cambiar</button></div></div>
+        <div class="oc-field"><span class="oc-label">Mesa</span><div class="oc-control"><div class="oc-identity" aria-live="polite"><i data-lucide="armchair" aria-hidden="true"></i><span data-table-value>4</span></div><button type="button" class="oc-change cursor-interaction" data-open="oc-tables-unified" aria-label="Cambiar mesa" aria-haspopup="dialog" aria-expanded="false">Cambiar</button></div></div>
+      </div>
+      <div class="oc-draft"><div class="oc-heading"><span>Borrador</span><span class="oc-note"><i data-lucide="message-square" aria-hidden="true"></i>Agregar nota</span><span class="oc-time">4:32 p. m.<i data-lucide="chevron-up" aria-hidden="true"></i></span></div><div class="oc-product"><span>Iced cappuccino</span><div class="oc-quantity"><span>−</span><span>1</span><span>+</span></div><span class="oc-price">S/ 14.00</span></div></div>
+      <div class="oc-overlay" id="oc-tables-unified" hidden><div class="oc-sheet" role="dialog" aria-modal="true" aria-label="Elegir mesa"><div class="oc-sheet-head"><span>Elegir mesa</span><button class="oc-close cursor-interaction" type="button" data-close aria-label="Cerrar"><i data-lucide="x" aria-hidden="true"></i></button></div><div class="oc-tables"><button class="oc-table cursor-interaction" data-pick="1">Mesa 1</button><button class="oc-table cursor-interaction" data-pick="2">Mesa 2</button><button class="oc-table cursor-interaction" data-pick="4">Mesa 4</button><button class="oc-table cursor-interaction" data-pick="sin asignar">Sin asignar</button></div></div></div>
+    </div></div>
+  </section>
+</div>
+<script>
+(() => {
+  const root=document.getElementById('ops-controls-sketch');
+  const valid=['1','2','4','sin asignar'];
+  const initial=window.openai?.widgetState?.modelContent?.table;
+  const state={table:valid.includes(initial)?initial:'4'};
+  let opener=null;
+  const render=()=>root.querySelectorAll('[data-table-value]').forEach(value=>{value.textContent=state.table;});
+  const close=()=>{root.querySelectorAll('.oc-overlay').forEach(panel=>{panel.hidden=true;});root.querySelectorAll('[data-open]').forEach(button=>button.setAttribute('aria-expanded','false'));opener?.focus();};
+  root.querySelectorAll('[data-open]').forEach(button=>button.addEventListener('click',()=>{opener=button;const panel=root.querySelector('#'+button.dataset.open);panel.hidden=false;button.setAttribute('aria-expanded','true');panel.querySelector('[data-pick]').focus();}));
+  root.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',close));
+  root.querySelectorAll('[data-pick]').forEach(button=>button.addEventListener('click',()=>{state.table=button.dataset.pick;render();close();window.openai?.setWidgetState?.({modelContent:{table:state.table},privateContent:null})?.catch(()=>{});}));
+  root.addEventListener('keydown',event=>{if(event.key==='Escape')close();});
+  window.addEventListener('openai:set_globals',event=>{const value=event.detail?.globals?.widgetState?.modelContent?.table;if(valid.includes(value)){state.table=value;render();}});
+  render();
+  if(globalThis.Tweak){
+    ['oc-separated','oc-unified'].forEach(id=>{const strip=root.querySelector('#'+id);const design={spacing:12};const tweak=new Tweak({container:strip,onChange:()=>strip.style.setProperty('--spacing',design.spacing+'px')});tweak.addSlider(design,'spacing',{label:'Espaciado de la franja',min:8,max:16,step:2,unit:'px'});});
+  }
+})();
+</script>

@@ -1,0 +1,124 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+#ops-meta-sketches .om-stage { min-height:430px; padding:18px 12px; display:flex; justify-content:center; align-items:flex-start; }
+#ops-meta-sketches .om-screen { --bg:light-dark(#f4f4f4,#20221e); --paper:light-dark(#fff,#292d25); --ink:light-dark(#20251e,#f0f4eb); --sub:light-dark(#666e5f,#b6c1ac); --line:light-dark(#dedfd7,#4b5543); --olive:light-dark(#46523a,#bdd0aa); --olive-bg:light-dark(#46523a,#303f27); --on-olive:#fff; --soft:light-dark(#eaf0e5,#35422d); --note:light-dark(#dce2d6,#414f38); --shade:light-dark(#0006,#0009); width:100%; max-width:420px; font-family:Inter,system-ui,sans-serif; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:20px; overflow:hidden; position:relative; }
+#ops-meta-sketches .om-screen * { box-sizing:border-box; }
+#ops-meta-sketches .om-bar { background:var(--olive-bg); color:var(--on-olive); display:flex; align-items:center; gap:10px; min-height:58px; padding:6px 14px; }
+#ops-meta-sketches .om-bar strong { font-size:20px; font-weight:600; }
+#ops-meta-sketches .om-bar .om-bar-title { flex:1; }
+#ops-meta-sketches .om-bar svg { width:20px; height:20px; flex:none; }
+#ops-meta-sketches .om-bar .om-muted-icon { opacity:.45; }
+#ops-meta-sketches .om-bar-caption { display:block; margin-top:5px; color:light-dark(#e1e8da,#d4dfca); font-size:12px; }
+#ops-meta-sketches .om-tall-bar { min-height:82px; }
+#ops-meta-sketches .om-band { --meta-padding:14px; --meta-radius:12px; padding:var(--meta-padding); background:var(--paper); border-bottom:1px solid var(--line); }
+#ops-meta-sketches .om-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; align-items:start; }
+#ops-meta-sketches .om-field { min-width:0; }
+#ops-meta-sketches .om-caption { display:block; color:var(--sub); font-size:12px; margin-bottom:7px; }
+#ops-meta-sketches .om-name { display:block; font-size:14px; font-weight:500; line-height:1.5; overflow-wrap:anywhere; }
+#ops-meta-sketches button { font-family:inherit; }
+#ops-meta-sketches .om-select { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:10px; min-height:44px; width:100%; border:1px solid var(--olive); border-radius:var(--meta-radius); color:var(--olive); background:var(--soft); font-size:14px; font-weight:500; text-align:left; }
+#ops-meta-sketches .om-select svg { width:16px; height:16px; flex:none; }
+#ops-meta-sketches .om-value { min-width:0; overflow-wrap:anywhere; }
+#ops-meta-sketches .om-priority { padding:12px 14px; gap:12px; justify-content:flex-start; }
+#ops-meta-sketches .om-priority > svg { width:22px; height:22px; }
+#ops-meta-sketches .om-priority .om-main { flex:1; }
+#ops-meta-sketches .om-priority .om-caption { margin-bottom:3px; }
+#ops-meta-sketches .om-priority .om-value { font-weight:600; }
+#ops-meta-sketches .om-priority .om-choose { font-size:12px; font-weight:500; }
+#ops-meta-sketches .om-attends { display:flex; align-items:center; gap:7px; margin-top:12px; font-size:12px; color:var(--sub); }
+#ops-meta-sketches .om-attends svg { width:15px; height:15px; }
+#ops-meta-sketches .om-attends strong { font-weight:500; color:var(--ink); }
+#ops-meta-sketches .om-inline { border:0; background:var(--paper); padding:0; border-radius:0; min-height:34px; }
+#ops-meta-sketches .om-inline .om-inline-label { display:flex; gap:7px; align-items:center; color:var(--ink); font-weight:500; }
+#ops-meta-sketches .om-inline .om-inline-value { display:flex; gap:5px; align-items:center; }
+#ops-meta-sketches .om-draft { margin:14px; border:1px solid var(--sub); background:var(--paper); border-radius:15px; overflow:hidden; }
+#ops-meta-sketches .om-draft-top { display:flex; align-items:center; gap:8px; min-height:50px; padding:6px 11px; background:var(--soft); font-size:14px; }
+#ops-meta-sketches .om-draft-top > strong { font-weight:500; }
+#ops-meta-sketches .om-note { display:flex; align-items:center; gap:5px; border-radius:24px; padding:8px 9px; background:var(--note); color:var(--olive); font-size:11px; }
+#ops-meta-sketches .om-note svg { width:15px; height:15px; }
+#ops-meta-sketches .om-clock { margin-left:auto; display:flex; align-items:center; gap:2px; white-space:nowrap; font-size:11px; }
+#ops-meta-sketches .om-clock svg { width:14px; height:14px; }
+#ops-meta-sketches .om-product { display:grid; grid-template-columns:minmax(0,1fr) 86px 64px; gap:7px; align-items:center; padding:18px 11px; font-size:14px; }
+#ops-meta-sketches .om-product-name { font-weight:500; line-height:1.4; }
+#ops-meta-sketches .om-quantity { border:1px solid var(--olive); border-radius:24px; display:flex; align-items:center; justify-content:space-around; height:40px; color:var(--olive); }
+#ops-meta-sketches .om-price { text-align:right; font-weight:600; white-space:nowrap; }
+#ops-meta-sketches .om-picker { position:absolute; inset:0; background:var(--shade); display:flex; align-items:flex-end; padding:12px; z-index:5; }
+#ops-meta-sketches .om-picker-sheet { width:100%; background:var(--paper); border:1px solid var(--line); border-radius:18px; padding:16px; }
+#ops-meta-sketches .om-picker-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; font-size:15px; font-weight:600; }
+#ops-meta-sketches .om-close { display:flex; align-items:center; justify-content:center; width:36px; height:36px; border:0; border-radius:50%; color:var(--sub); background:var(--soft); }
+#ops-meta-sketches .om-close svg { width:18px; height:18px; }
+#ops-meta-sketches .om-tables { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+#ops-meta-sketches .om-table { min-height:46px; border:1px solid var(--line); border-radius:12px; background:var(--soft); color:var(--olive); font-size:14px; }
+#ops-meta-sketches [hidden] { display:none!important; }
+@media(max-width:370px) { #ops-meta-sketches .om-stage { min-height:450px; padding:14px 4px; } #ops-meta-sketches .om-columns { gap:10px; } #ops-meta-sketches .om-select { font-size:13px; padding:9px 8px; } #ops-meta-sketches .om-draft { margin:12px; } #ops-meta-sketches .om-draft-top { gap:5px; padding:6px 9px; } #ops-meta-sketches .om-note { padding:8px 7px; gap:3px; } #ops-meta-sketches .om-product { gap:5px; } }
+</style>
+<div id="ops-meta-sketches" class="viz-carousel viz-dotted-background" aria-label="Bocetos de Encargado y Mesa" data-previous-label="Anterior" data-next-label="Siguiente">
+  <section data-variant="Dos columnas" aria-label="Dos columnas">
+    <div class="om-stage">
+      <div class="om-screen">
+        <div class="om-bar"><i data-lucide="chevron-left" aria-hidden="true"></i><strong class="om-bar-title">Borrador #1</strong><i class="om-muted-icon" data-lucide="store" aria-hidden="true"></i></div>
+        <div class="om-band om-columns" id="om-meta-columns" aria-label="Dos columnas: encargado y mesa">
+          <div class="om-field"><span class="om-caption">Encargado</span><strong class="om-name">Álvaro Gallegos</strong></div>
+          <div class="om-field"><span class="om-caption">Mesa</span><button class="om-select cursor-interaction" type="button" data-open="om-picker-columns" aria-haspopup="dialog" aria-expanded="false"><span class="om-value" data-value data-empty="Seleccionar">Seleccionar</span><i data-lucide="chevron-right" aria-hidden="true"></i></button></div>
+        </div>
+        <div class="om-draft"><div class="om-draft-top"><strong>Borrador</strong><span class="om-note"><i data-lucide="message-square" aria-hidden="true"></i>Agregar nota</span><span class="om-clock">4:32 p. m.<i data-lucide="chevron-up" aria-hidden="true"></i></span></div><div class="om-product"><span class="om-product-name">Iced cappuccino</span><span class="om-quantity" aria-label="Cantidad: 1"><span>−</span><span>1</span><span>+</span></span><span class="om-price">S/ 14.00</span></div></div>
+        <div class="om-picker" id="om-picker-columns" role="dialog" aria-modal="true" aria-label="Elegir mesa" hidden><div class="om-picker-sheet"><div class="om-picker-head">Elegir mesa<button class="om-close cursor-interaction" type="button" data-close="om-picker-columns" aria-label="Cerrar selección de mesa"><i data-lucide="x" aria-hidden="true"></i></button></div><div class="om-tables"><button class="om-table cursor-interaction" type="button" data-pick="1">Mesa 1</button><button class="om-table cursor-interaction" type="button" data-pick="2">Mesa 2</button><button class="om-table cursor-interaction" type="button" data-pick="3">Mesa 3</button></div></div></div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Mesa protagonista" aria-label="Mesa protagonista" hidden>
+    <div class="om-stage">
+      <div class="om-screen">
+        <div class="om-bar"><i data-lucide="chevron-left" aria-hidden="true"></i><strong class="om-bar-title">Borrador #1</strong><i class="om-muted-icon" data-lucide="store" aria-hidden="true"></i></div>
+        <div class="om-band" id="om-meta-priority" aria-label="Mesa protagonista">
+          <button class="om-select om-priority cursor-interaction" type="button" data-open="om-picker-priority" aria-haspopup="dialog" aria-expanded="false"><i data-lucide="armchair" aria-hidden="true"></i><span class="om-main"><span class="om-caption">Mesa</span><span class="om-value" data-value data-empty="Sin asignar">Sin asignar</span></span><span class="om-choose" data-action>Elegir</span><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+          <div class="om-attends"><i data-lucide="user-round" aria-hidden="true"></i><span>Atiende <strong>Álvaro Gallegos</strong></span></div>
+        </div>
+        <div class="om-draft"><div class="om-draft-top"><strong>Borrador</strong><span class="om-note"><i data-lucide="message-square" aria-hidden="true"></i>Agregar nota</span><span class="om-clock">4:32 p. m.<i data-lucide="chevron-up" aria-hidden="true"></i></span></div><div class="om-product"><span class="om-product-name">Iced cappuccino</span><span class="om-quantity" aria-label="Cantidad: 1"><span>−</span><span>1</span><span>+</span></span><span class="om-price">S/ 14.00</span></div></div>
+        <div class="om-picker" id="om-picker-priority" role="dialog" aria-modal="true" aria-label="Elegir mesa" hidden><div class="om-picker-sheet"><div class="om-picker-head">Elegir mesa<button class="om-close cursor-interaction" type="button" data-close="om-picker-priority" aria-label="Cerrar selección de mesa"><i data-lucide="x" aria-hidden="true"></i></button></div><div class="om-tables"><button class="om-table cursor-interaction" type="button" data-pick="1">Mesa 1</button><button class="om-table cursor-interaction" type="button" data-pick="2">Mesa 2</button><button class="om-table cursor-interaction" type="button" data-pick="3">Mesa 3</button></div></div></div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Encargado en encabezado" aria-label="Encargado en encabezado" hidden>
+    <div class="om-stage">
+      <div class="om-screen">
+        <div class="om-bar om-tall-bar"><i data-lucide="chevron-left" aria-hidden="true"></i><div class="om-bar-title"><strong>Borrador #1</strong><span class="om-bar-caption">Encargado · Álvaro Gallegos</span></div><i class="om-muted-icon" data-lucide="store" aria-hidden="true"></i></div>
+        <div class="om-band" id="om-meta-header" aria-label="Encargado en encabezado y mesa en una fila">
+          <button class="om-select om-inline cursor-interaction" type="button" data-open="om-picker-header" aria-haspopup="dialog" aria-expanded="false"><span class="om-inline-label"><i data-lucide="armchair" aria-hidden="true"></i>Mesa</span><span class="om-inline-value"><span data-value data-empty="Seleccionar">Seleccionar</span><i data-lucide="chevron-right" aria-hidden="true"></i></span></button>
+        </div>
+        <div class="om-draft"><div class="om-draft-top"><strong>Borrador</strong><span class="om-note"><i data-lucide="message-square" aria-hidden="true"></i>Agregar nota</span><span class="om-clock">4:32 p. m.<i data-lucide="chevron-up" aria-hidden="true"></i></span></div><div class="om-product"><span class="om-product-name">Iced cappuccino</span><span class="om-quantity" aria-label="Cantidad: 1"><span>−</span><span>1</span><span>+</span></span><span class="om-price">S/ 14.00</span></div></div>
+        <div class="om-picker" id="om-picker-header" role="dialog" aria-modal="true" aria-label="Elegir mesa" hidden><div class="om-picker-sheet"><div class="om-picker-head">Elegir mesa<button class="om-close cursor-interaction" type="button" data-close="om-picker-header" aria-label="Cerrar selección de mesa"><i data-lucide="x" aria-hidden="true"></i></button></div><div class="om-tables"><button class="om-table cursor-interaction" type="button" data-pick="1">Mesa 1</button><button class="om-table cursor-interaction" type="button" data-pick="2">Mesa 2</button><button class="om-table cursor-interaction" type="button" data-pick="3">Mesa 3</button></div></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+(() => {
+  const root=document.getElementById('ops-meta-sketches');
+  const saved=window.openai?.widgetState?.modelContent;
+  const state={table:['1','2','3'].includes(saved?.table)?saved.table:null};
+  const openers=Array.from(root.querySelectorAll('[data-open]'));
+  let lastOpener=null;
+  function render(){
+    root.querySelectorAll('[data-value]').forEach(value=>{value.textContent=state.table?'Mesa '+state.table:value.dataset.empty;});
+    root.querySelectorAll('[data-action]').forEach(value=>{value.textContent=state.table?'Cambiar':'Elegir';});
+    openers.forEach(button=>button.setAttribute('aria-label',state.table?'Cambiar mesa '+state.table:'Seleccionar mesa'));
+  }
+  function close(){root.querySelectorAll('.om-picker').forEach(panel=>{panel.hidden=true;});openers.forEach(button=>button.setAttribute('aria-expanded','false'));lastOpener?.focus();}
+  openers.forEach(button=>button.addEventListener('click',()=>{lastOpener=button;const panel=root.querySelector('#'+button.dataset.open);panel.hidden=false;button.setAttribute('aria-expanded','true');panel.querySelector('[data-pick]').focus();}));
+  root.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',close));
+  root.querySelectorAll('[data-pick]').forEach(button=>button.addEventListener('click',()=>{state.table=button.dataset.pick;render();close();window.openai?.setWidgetState?.({modelContent:{table:state.table},privateContent:null})?.catch(()=>{});}));
+  root.addEventListener('keydown',event=>{if(event.key==='Escape')close();});
+  window.addEventListener('openai:set_globals',event=>{const next=event.detail?.globals?.widgetState?.modelContent;if(next){state.table=['1','2','3'].includes(next.table)?next.table:null;render();}});
+  render();
+  if(globalThis.Tweak){
+    ['om-meta-columns','om-meta-priority','om-meta-header'].forEach(id=>{
+      const element=root.querySelector('#'+id), design={padding:14,radius:12};
+      const update=()=>{element.style.setProperty('--meta-padding',design.padding+'px');element.style.setProperty('--meta-radius',design.radius+'px');};
+      const tweak=new Tweak({container:element,onChange:update});
+      tweak.addSlider(design,'padding',{label:'Espaciado',min:10,max:20,step:2,unit:'px'});
+      tweak.addSlider(design,'radius',{label:'Redondeado del selector',min:8,max:18,step:2,unit:'px'});
+    });
+  }
+})();
+</script>

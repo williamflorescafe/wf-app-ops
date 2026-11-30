@@ -1,0 +1,105 @@
+<style>
+#ops-filter-sketch{color-scheme:light dark;--ops-bg:light-dark(#f8f7f3,#191d18);--ops-card:light-dark(#ffffff,#242a22);--ops-text:light-dark(#232a20,#f0f2eb);--ops-muted:light-dark(#62695d,#b7bfaf);--ops-line:light-dark(#e0e3d9,#444d3e);--ops-green:light-dark(#47513a,#c4d3b4);--ops-on-green:light-dark(#ffffff,#25301e);--ops-soft:light-dark(#edf0e7,#343e2c);font-family:Inter,system-ui,sans-serif;padding:24px 12px;display:flex;justify-content:center}
+#ops-filter-sketch *{box-sizing:border-box}
+#ops-filter-sketch .phone{background:var(--ops-bg);color:var(--ops-text);width:100%;max-width:420px;border:1px solid var(--ops-line);border-radius:24px;overflow:hidden}
+#ops-filter-sketch .screen{padding:24px 20px 20px;min-height:540px}
+#ops-filter-sketch .heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+#ops-filter-sketch h2{font-size:22px;font-weight:600;line-height:1.3;margin:0}
+#ops-filter-sketch .period{font-size:12px;color:var(--ops-muted);white-space:nowrap;display:flex;align-items:center;gap:6px}
+#ops-filter-sketch .period svg{width:14px;height:14px}
+#ops-filter-sketch .field{display:flex;align-items:center;gap:10px;background:var(--ops-card);border:1px solid var(--ops-line);border-radius:14px;padding:0 14px;margin-bottom:16px}
+#ops-filter-sketch .field svg{width:20px;height:20px;color:var(--ops-muted);flex-shrink:0}
+#ops-filter-sketch input{width:100%;min-width:0;background:transparent;color:var(--ops-text);border:0;padding:15px 0;font:inherit;font-size:14px;outline-offset:4px}
+#ops-filter-sketch input::placeholder{color:var(--ops-muted);opacity:1}
+#ops-filter-sketch button,#ops-filter-sketch select{font-family:inherit;font-size:14px}
+#ops-filter-sketch button{cursor:default}
+#ops-filter-sketch .segment{display:flex;padding:4px;background:var(--ops-soft);border-radius:14px;margin-bottom:16px;gap:4px}
+#ops-filter-sketch .segment button{flex:1;padding:11px 8px;background:transparent;border:0;border-radius:10px;color:var(--ops-muted);font-weight:500}
+#ops-filter-sketch .segment button[aria-pressed=true]{background:var(--ops-card);color:var(--ops-green);box-shadow:0 1px 3px #0000000d}
+#ops-filter-sketch .pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+#ops-filter-sketch .pills button{border:1px solid var(--ops-line);border-radius:100px;padding:10px 14px;background:var(--ops-card);color:var(--ops-muted)}
+#ops-filter-sketch .pills button[aria-pressed=true]{background:var(--ops-green);color:var(--ops-on-green);border-color:var(--ops-green)}
+#ops-filter-sketch label.area{display:block;color:var(--ops-muted);font-size:12px;margin-bottom:6px}
+#ops-filter-sketch select{width:100%;padding:14px;border:1px solid var(--ops-line);border-radius:14px;background:var(--ops-card);color:var(--ops-text);margin-bottom:16px}
+#ops-filter-sketch .results-label{color:var(--ops-muted);font-size:12px;margin-bottom:12px;min-height:18px}
+#ops-filter-sketch .placeholder{padding:18px;border:1px solid var(--ops-line);border-radius:18px;background:var(--ops-card);margin-bottom:12px;display:flex;flex-direction:column;gap:14px}
+#ops-filter-sketch .placeholder-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#ops-filter-sketch .placeholder-title{font-size:14px;font-weight:500}
+#ops-filter-sketch .status{font-size:12px;color:var(--ops-green);background:var(--ops-soft);padding:5px 9px;border-radius:100px}
+#ops-filter-sketch .skeleton{height:9px;width:72%;border-radius:5px;background:var(--ops-line)}
+#ops-filter-sketch .skeleton.short{width:44%}
+#ops-filter-sketch .nav{display:flex;border-top:1px solid var(--ops-line);background:var(--ops-card);padding:12px 8px;gap:4px}
+#ops-filter-sketch .nav button{flex:1;border:0;background:transparent;color:var(--ops-muted);display:flex;align-items:center;gap:5px;flex-direction:column;padding:7px 4px;border-radius:14px;font-size:12px;min-height:48px}
+#ops-filter-sketch .nav button[aria-pressed=true]{background:var(--ops-soft);color:var(--ops-green);font-weight:500}
+#ops-filter-sketch .nav svg{width:20px;height:20px}
+#ops-filter-sketch button:focus-visible,#ops-filter-sketch select:focus-visible{outline:2px solid var(--ops-green);outline-offset:3px}
+#ops-filter-sketch [hidden]{display:none!important}
+@media(max-width:360px){#ops-filter-sketch{padding:16px 0}#ops-filter-sketch .screen{padding:20px 16px}#ops-filter-sketch .pills button{padding:10px 12px}}
+</style>
+<div id="ops-filter-sketch" class="viz-dotted-background" aria-label="Boceto interactivo de Comandas y Mesas">
+  <div class="phone">
+    <section class="screen" data-screen="orders" aria-label="Comandas">
+      <header class="heading"><h2>Comandas</h2><span class="period"><i data-lucide="clock-3" aria-hidden="true"></i>Últimos tres días</span></header>
+      <label class="field"><i data-lucide="search" aria-hidden="true"></i><input type="search" aria-label="Buscar comanda" placeholder="Buscar por comanda o mesa"></label>
+      <div class="segment" role="group" aria-label="Responsable de las comandas">
+        <button type="button" aria-pressed="true">Mis comandas</button><button type="button" aria-pressed="false">Todas</button>
+      </div>
+      <div class="pills" role="group" aria-label="Estado de la comanda">
+        <button type="button" aria-pressed="true">Todas</button><button type="button" aria-pressed="false">En preparación</button><button type="button" aria-pressed="false">Listas</button>
+      </div>
+      <div class="placeholder" aria-label="Posición de una tarjeta de comanda en el boceto"><div class="placeholder-top"><span class="placeholder-title">Comanda · Mesa</span><span class="status">Estado</span></div><div class="skeleton" aria-hidden="true"></div><div class="skeleton short" aria-hidden="true"></div></div>
+      <div class="placeholder" aria-label="Posición de otra tarjeta de comanda en el boceto"><div class="placeholder-top"><span class="placeholder-title">Comanda · Mesa</span><span class="status">Estado</span></div><div class="skeleton" aria-hidden="true"></div><div class="skeleton short" aria-hidden="true"></div></div>
+    </section>
+    <section class="screen" data-screen="tables" aria-label="Mesas" hidden>
+      <header class="heading"><h2>Mesas</h2></header>
+      <label class="field"><i data-lucide="search" aria-hidden="true"></i><input type="search" aria-label="Buscar mesa" placeholder="Buscar por nombre o código"></label>
+      <label class="area" for="ops-area-sketch">Ambiente</label><select id="ops-area-sketch"><option>Salón 1</option></select>
+      <div class="pills" role="group" aria-label="Estado de la mesa">
+        <button type="button" aria-pressed="true">Todas</button><button type="button" aria-pressed="false">Libres</button><button type="button" aria-pressed="false">Ocupadas</button>
+      </div>
+      <div class="results-label" aria-live="polite">Salón 1 · Todas las mesas</div>
+      <div class="placeholder" aria-label="Posición de una mesa en el boceto"><div class="placeholder-top"><span class="placeholder-title">Nombre de mesa</span><span class="status">Estado</span></div><div class="skeleton short" aria-hidden="true"></div></div>
+      <div class="placeholder" aria-label="Posición de otra mesa en el boceto"><div class="placeholder-top"><span class="placeholder-title">Nombre de mesa</span><span class="status">Estado</span></div><div class="skeleton short" aria-hidden="true"></div></div>
+    </section>
+    <nav class="nav" aria-label="Pantalla del boceto">
+      <button type="button" disabled><i data-lucide="house" aria-hidden="true"></i>Inicio</button>
+      <button type="button" data-destination="orders" aria-pressed="true"><i data-lucide="clipboard-list" aria-hidden="true"></i>Comandas</button>
+      <button type="button" data-destination="tables" aria-pressed="false"><i data-lucide="layout-grid" aria-hidden="true"></i>Mesas</button>
+      <button type="button" disabled><i data-lucide="user-round" aria-hidden="true"></i>Mi cuenta</button>
+    </nav>
+  </div>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('ops-filter-sketch');
+  const defaults = { screen: 'orders', owner: 'Mis comandas', orderStatus: 'Todas', tableStatus: 'Todas' };
+  let state = { ...defaults, ...(window.openai?.widgetState?.modelContent || {}) };
+  if (!['orders', 'tables'].includes(state.screen)) state.screen = 'orders';
+  function render() {
+    root.querySelectorAll('[data-screen]').forEach(section => {
+      const orders = section.dataset.screen === 'orders';
+      section.hidden = section.dataset.screen !== state.screen;
+      section.querySelectorAll('.segment button').forEach(button => button.setAttribute('aria-pressed', String(button.textContent === state.owner)));
+      const status = orders ? state.orderStatus : state.tableStatus;
+      section.querySelectorAll('.pills button').forEach(button => button.setAttribute('aria-pressed', String(button.textContent === status)));
+      const query = section.querySelector('input').value.trim();
+      const resultsLabel = section.querySelector('.results-label');
+      if (resultsLabel) resultsLabel.textContent = query ? 'Búsqueda: ' + query : 'Salón 1 · ' + (status === 'Todas' ? 'Todas las mesas' : status);
+      section.querySelectorAll('.status').forEach(label => { label.textContent = status === 'Todas' ? 'Estado' : status; });
+    });
+    root.querySelectorAll('[data-destination]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.destination === state.screen)));
+  }
+  function save() { window.openai?.setWidgetState?.({modelContent:state}).catch(() => {}); }
+  root.querySelectorAll('[data-destination]').forEach(button => button.addEventListener('click', () => { state.screen = button.dataset.destination; render(); save(); }));
+  root.querySelectorAll('[data-screen]').forEach(section => {
+    section.querySelectorAll('.segment button').forEach(button => button.addEventListener('click', () => { state.owner = button.textContent; render(); save(); }));
+    section.querySelectorAll('.pills button').forEach(button => button.addEventListener('click', () => { state[section.dataset.screen === 'orders' ? 'orderStatus' : 'tableStatus'] = button.textContent; render(); save(); }));
+    section.querySelector('input').addEventListener('input', render);
+  });
+  window.addEventListener('openai:set_globals', event => {
+    const saved = event.detail?.globals?.widgetState?.modelContent;
+    if (saved) { state = { ...defaults, ...saved }; render(); }
+  });
+  render();
+})();
+</script>

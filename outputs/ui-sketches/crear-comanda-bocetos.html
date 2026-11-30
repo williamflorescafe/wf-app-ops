@@ -1,0 +1,258 @@
+<style>
+  #ops-create-sketches .ops-stage { display: grid; place-items: center; min-height: 800px; padding: 20px 8px; box-sizing: border-box; }
+  #ops-create-sketches .ops-phone {
+    --ops-canvas: light-dark(#FAF9F5, #20251F);
+    --ops-surface: light-dark(#FFFFFF, #2A3028);
+    --ops-ink: light-dark(#1B1D18, #F1F2EA);
+    --ops-muted: light-dark(#5F5F57, #BFC3B6);
+    --ops-primary: light-dark(#47513A, #CAD5BD);
+    --ops-on-primary: light-dark(#FFFFFF, #273020);
+    --ops-soft: light-dark(#EBEFE7, #323D2D);
+    --ops-line: light-dark(#E7E3D9, #4B5045);
+    --ops-warm: light-dark(#F8F3DF, #393526);
+    --ops-warning: light-dark(#AD640B, #FFC16E);
+    width: min(100%, 390px); min-height: 740px; display: flex; flex-direction: column;
+    position: relative; isolation: isolate; overflow: hidden; border-radius: 28px;
+    border: 1px solid var(--ops-line); background: var(--ops-canvas); color: var(--ops-ink);
+    font: 400 14px/1.45 Roboto, system-ui, sans-serif;
+    box-shadow: 0 12px 30px light-dark(#47513A12, #00000024);
+  }
+  #ops-create-sketches .ops-phone * { box-sizing: border-box; }
+  #ops-create-sketches .ops-phone :where(button) { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+  #ops-create-sketches .ops-phone button:focus-visible { outline: 3px solid var(--ops-primary); outline-offset: 4px; }
+  #ops-create-sketches .ops-status { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px 4px; color: var(--ops-muted); font-size: 12px; }
+  #ops-create-sketches .ops-status-icons { display: flex; align-items: center; gap: 5px; }
+  #ops-create-sketches .ops-status-icons svg { width: 14px; height: 14px; }
+  #ops-create-sketches .ops-main { padding: 20px 20px 24px; flex: 1; }
+  #ops-create-sketches .ops-greeting { font-size: 20px; font-weight: 600; margin: 0; }
+  #ops-create-sketches .ops-launch { margin-top: 20px; margin-bottom: 28px; --action-radius: 20px; }
+  #ops-create-sketches .ops-access { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 92px; padding: 16px; border: none; border-radius: var(--action-radius); background: var(--ops-soft); text-align: left; }
+  #ops-create-sketches .ops-access-icon { color: var(--ops-primary); width: 40px; height: 40px; display: grid; place-items: center; flex-shrink: 0; }
+  #ops-create-sketches .ops-access-icon svg { width: 28px; height: 28px; }
+  #ops-create-sketches .ops-access-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  #ops-create-sketches .ops-action-title { font-size: 16px; font-weight: 600; color: var(--ops-ink); }
+  #ops-create-sketches .ops-action-note { font-size: 13px; color: var(--ops-muted); margin: 0; }
+  #ops-create-sketches .ops-access > svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--ops-primary); }
+  #ops-create-sketches .ops-direct { width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 0; border-radius: var(--action-radius); background: var(--ops-primary); color: var(--ops-on-primary); font-weight: 600; }
+  #ops-create-sketches .ops-direct svg { width: 24px; height: 24px; }
+  #ops-create-sketches .ops-direct-note { text-align: center; margin-top: 8px; }
+  #ops-create-sketches .ops-brand { background: var(--ops-warm); border-radius: var(--action-radius); padding: 20px; }
+  #ops-create-sketches .ops-brand-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  #ops-create-sketches .ops-brand-head .ops-access-copy { gap: 8px; }
+  #ops-create-sketches .ops-coffee { width: 48px; height: 48px; flex-shrink: 0; color: var(--ops-primary); }
+  #ops-create-sketches .ops-brand .ops-direct { min-height: 48px; border-radius: 24px; font-size: 14px; }
+  #ops-create-sketches .ops-section-title { font-size: 20px; font-weight: 600; margin: 0 0 12px; }
+  #ops-create-sketches .ops-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  #ops-create-sketches .ops-filter { border: 1px solid var(--ops-line); background: var(--ops-surface); color: var(--ops-muted); border-radius: 999px; min-height: 44px; padding: 8px 13px; font-size: 13px; }
+  #ops-create-sketches .ops-filter[aria-pressed="true"] { border-color: var(--ops-primary); background: var(--ops-primary); color: var(--ops-on-primary); }
+  #ops-create-sketches .ops-day { color: var(--ops-muted); margin-bottom: 8px; font-weight: 500; }
+  #ops-create-sketches .ops-order { background: var(--ops-surface); border: 1px solid var(--ops-line); border-radius: 20px; padding: 12px 12px; position: relative; overflow: hidden; }
+  #ops-create-sketches .ops-order::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 4px; background: var(--ops-warning); }
+  #ops-create-sketches .ops-order-head { display: flex; align-items: center; gap: 8px; }
+  #ops-create-sketches .ops-order-number { font-weight: 600; font-size: 18px; }
+  #ops-create-sketches .ops-table-label { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+  #ops-create-sketches .ops-table-label svg { width: 16px; height: 16px; color: var(--ops-primary); }
+  #ops-create-sketches .ops-order-time { margin-left: auto; color: var(--ops-muted); font-size: 12px; }
+  #ops-create-sketches .ops-order-status { color: var(--ops-muted); margin: 2px 0 0; }
+  #ops-create-sketches .ops-empty { padding: 20px 0; color: var(--ops-muted); margin: 0; }
+  #ops-create-sketches .ops-nav { display: grid; grid-template-columns: 1fr 1fr 64px 1fr 1fr; align-items: center; border-top: 1px solid var(--ops-line); background: var(--ops-surface); padding: 12px 8px 18px; gap: 4px; }
+  #ops-create-sketches .ops-nav-item { display: flex; align-items: center; gap: 4px; flex-direction: column; color: var(--ops-muted); font-size: 11px; }
+  #ops-create-sketches .ops-nav-icon { width: 44px; height: 28px; display: grid; place-items: center; }
+  #ops-create-sketches .ops-nav-icon svg { width: 22px; height: 22px; }
+  #ops-create-sketches .ops-nav-item.is-active { color: var(--ops-primary); }
+  #ops-create-sketches .ops-nav-item.is-active .ops-nav-icon { background: var(--ops-soft); border-radius: 999px; }
+  #ops-create-sketches .ops-fab { display: grid; place-items: center; margin: 0 auto; width: 56px; height: 56px; border-radius: 50%; border: none; background: var(--ops-primary); color: var(--ops-on-primary); box-shadow: 0 2px 6px light-dark(#47513A30, #00000024); }
+  #ops-create-sketches .ops-fab svg { width: 26px; height: 26px; }
+  #ops-create-sketches .ops-scrim { position: absolute; inset: 0; background: #0000004d; z-index: 2; border: none; width: 100%; }
+  #ops-create-sketches .ops-sheet { position: absolute; inset: auto 0 0; z-index: 3; border-radius: 24px 24px 0 0; background: var(--ops-surface); padding: 12px 20px 24px; box-shadow: 0 -8px 24px #00000014; }
+  #ops-create-sketches .ops-handle { width: 32px; height: 4px; border-radius: 2px; background: var(--ops-line); margin: 0 auto 16px; }
+  #ops-create-sketches .ops-sheet-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  #ops-create-sketches .ops-sheet-title { font-size: 20px; font-weight: 600; margin: 0; }
+  #ops-create-sketches .ops-close { border: none; background: transparent; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; }
+  #ops-create-sketches .ops-close svg { width: 22px; height: 22px; }
+  #ops-create-sketches .ops-table-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  #ops-create-sketches .ops-table { border-radius: 16px; padding: 14px 12px; border: 1px solid var(--ops-line); background: var(--ops-canvas); min-height: 78px; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+  #ops-create-sketches .ops-table strong { font-size: 16px; font-weight: 600; }
+  #ops-create-sketches .ops-table span { font-size: 12px; color: var(--ops-muted); }
+  #ops-create-sketches .ops-table[aria-pressed="true"] { background: var(--ops-soft); border: 2px solid var(--ops-primary); padding: 13px 11px; }
+  #ops-create-sketches .ops-selection { margin: 0; color: var(--ops-muted); min-height: 21px; }
+  #ops-create-sketches [hidden] { display: none !important; }
+  @media (max-width: 360px) {
+    #ops-create-sketches .ops-main { padding-inline: 16px; }
+    #ops-create-sketches .ops-filter { padding-inline: 10px; }
+    #ops-create-sketches .ops-access { gap: 8px; padding: 12px; }
+    #ops-create-sketches .ops-nav { gap: 0; padding-inline: 4px; grid-template-columns: 1fr 1fr 60px 1fr 1fr; }
+  }
+</style>
+<div id="ops-create-sketches" class="viz-carousel viz-dotted-background" aria-label="Bocetos para crear una comanda" data-previous-label="Anterior" data-next-label="Siguiente">
+  <section data-variant="Acceso compacto" aria-label="Inicio con acceso compacto">
+    <div class="ops-stage">
+      <div class="ops-phone" aria-label="Vista previa de Inicio, acceso compacto">
+        <div class="ops-status"><span>9:48</span><span class="ops-status-icons"><i data-lucide="wifi" aria-hidden="true"></i><i data-lucide="battery-full" aria-hidden="true"></i></span></div>
+        <main class="ops-main">
+          <h2 class="ops-greeting">Hola, Álvaro Gallegos</h2>
+          <div class="ops-launch" aria-label="Acceso compacto a crear comanda">
+            <button type="button" class="ops-access cursor-interaction" data-open-sheet>
+              <span class="ops-access-icon"><i data-lucide="shopping-bag" aria-hidden="true"></i></span>
+              <span class="ops-access-copy"><span class="ops-action-title">Crear comanda</span><span class="ops-action-note" data-support>Selecciona una mesa para comenzar</span></span>
+              <i data-lucide="chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div data-orders-slot></div>
+        </main>
+        <div data-nav-slot></div><div data-sheet-slot></div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Botón directo" aria-label="Inicio con botón directo" hidden>
+    <div class="ops-stage">
+      <div class="ops-phone" aria-label="Vista previa de Inicio, botón directo">
+        <div class="ops-status"><span>9:48</span><span class="ops-status-icons"><i data-lucide="wifi" aria-hidden="true"></i><i data-lucide="battery-full" aria-hidden="true"></i></span></div>
+        <main class="ops-main">
+          <h2 class="ops-greeting">Hola, Álvaro Gallegos</h2>
+          <div class="ops-launch" aria-label="Botón directo para crear comanda">
+            <button type="button" class="ops-direct cursor-interaction" data-open-sheet><i data-lucide="plus" aria-hidden="true"></i>Crear comanda</button>
+            <p class="ops-action-note ops-direct-note" data-support>Empieza seleccionando una mesa</p>
+          </div>
+          <div data-orders-slot></div>
+        </main>
+        <div data-nav-slot></div><div data-sheet-slot></div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Detalle de café" aria-label="Inicio con tarjeta de marca" hidden>
+    <div class="ops-stage">
+      <div class="ops-phone" aria-label="Vista previa de Inicio, detalle de café">
+        <div class="ops-status"><span>9:48</span><span class="ops-status-icons"><i data-lucide="wifi" aria-hidden="true"></i><i data-lucide="battery-full" aria-hidden="true"></i></span></div>
+        <main class="ops-main">
+          <h2 class="ops-greeting">Hola, Álvaro Gallegos</h2>
+          <div class="ops-launch ops-brand" aria-label="Tarjeta para crear comanda con detalle de café">
+            <div class="ops-brand-head">
+              <div class="ops-access-copy"><span class="ops-action-title">Crear comanda</span><p class="ops-action-note" data-support>Selecciona la mesa y añade los productos.</p></div>
+              <i class="ops-coffee" data-lucide="coffee" aria-hidden="true"></i>
+            </div>
+            <button type="button" class="ops-direct cursor-interaction" data-open-sheet>Seleccionar mesa<i data-lucide="arrow-right" aria-hidden="true"></i></button>
+          </div>
+          <div data-orders-slot></div>
+        </main>
+        <div data-nav-slot></div><div data-sheet-slot></div>
+      </div>
+    </div>
+  </section>
+</div>
+<template id="ops-order-template">
+  <h3 class="ops-section-title">Mis comandas</h3>
+  <div class="ops-filters" role="group" aria-label="Filtrar mis comandas">
+    <button class="ops-filter cursor-interaction" type="button" aria-pressed="true" data-filter="all">Todos</button>
+    <button class="ops-filter cursor-interaction" type="button" aria-pressed="false" data-filter="preparing">En preparación</button>
+    <button class="ops-filter cursor-interaction" type="button" aria-pressed="false" data-filter="ready">Listo</button>
+  </div>
+  <div data-order-result>
+    <div class="ops-day">Hoy</div>
+    <div class="ops-order">
+      <div class="ops-order-head"><span class="ops-order-number">#000007</span><span class="ops-table-label"><i data-lucide="armchair" aria-hidden="true"></i>1</span><span class="ops-order-time">9:48 p. m.</span></div>
+      <p class="ops-order-status">Borrador pendiente</p>
+    </div>
+  </div>
+  <p class="ops-empty" data-empty-result aria-live="polite" hidden></p>
+</template>
+<template id="ops-nav-template">
+  <div class="ops-nav" aria-label="Barra inferior de referencia">
+    <span class="ops-nav-item is-active"><span class="ops-nav-icon"><i data-lucide="house" aria-hidden="true"></i></span>Inicio</span>
+    <span class="ops-nav-item"><span class="ops-nav-icon"><i data-lucide="shopping-bag" aria-hidden="true"></i></span>Comandas</span>
+    <button type="button" class="ops-fab cursor-interaction" aria-label="Crear comanda" data-open-sheet><i data-lucide="plus" aria-hidden="true"></i></button>
+    <span class="ops-nav-item"><span class="ops-nav-icon"><i data-lucide="armchair" aria-hidden="true"></i></span>Mesas</span>
+    <span class="ops-nav-item"><span class="ops-nav-icon"><i data-lucide="user-round" aria-hidden="true"></i></span>Perfil</span>
+  </div>
+</template>
+<template id="ops-sheet-template">
+  <button type="button" class="ops-scrim" aria-label="Cerrar selector de mesa" data-close-sheet hidden></button>
+  <section class="ops-sheet" role="dialog" aria-modal="true" aria-label="Seleccionar mesa, vista previa" hidden>
+    <div class="ops-handle" aria-hidden="true"></div>
+    <div class="ops-sheet-heading"><h3 class="ops-sheet-title">Seleccionar mesa</h3><button type="button" class="ops-close cursor-interaction" aria-label="Cerrar" data-close-sheet><i data-lucide="x" aria-hidden="true"></i></button></div>
+    <div class="ops-table-grid">
+      <button type="button" class="ops-table cursor-interaction" data-table="1" aria-pressed="false"><strong>Mesa 1</strong><span>En atención · Álvaro</span></button>
+      <button type="button" class="ops-table cursor-interaction" data-table="2" aria-pressed="false"><strong>Mesa 2</strong><span>Disponible</span></button>
+      <button type="button" class="ops-table cursor-interaction" data-table="3" aria-pressed="false"><strong>Mesa 3</strong><span>Disponible</span></button>
+      <button type="button" class="ops-table cursor-interaction" data-table="4" aria-pressed="false"><strong>Mesa 4</strong><span>Disponible</span></button>
+    </div>
+    <p class="ops-selection" aria-live="polite">Vista previa de selección de mesa</p>
+  </section>
+</template>
+<script>
+(() => {
+  const root = document.getElementById('ops-create-sketches');
+  const templates = {
+    orders: document.getElementById('ops-order-template'),
+    nav: document.getElementById('ops-nav-template'),
+    sheet: document.getElementById('ops-sheet-template')
+  };
+  root.querySelectorAll('.ops-phone').forEach(phone => {
+    phone.querySelector('[data-orders-slot]').append(templates.orders.content.cloneNode(true));
+    phone.querySelector('[data-nav-slot]').append(templates.nav.content.cloneNode(true));
+    phone.querySelector('[data-sheet-slot]').append(templates.sheet.content.cloneNode(true));
+    const sheet = phone.querySelector('.ops-sheet');
+    const scrim = phone.querySelector('.ops-scrim');
+    const closeButton = sheet.querySelector('.ops-close');
+    let opener = null;
+    const close = () => {
+      sheet.hidden = true;
+      scrim.hidden = true;
+      phone.querySelector('.ops-main').inert = false;
+      phone.querySelector('.ops-nav').inert = false;
+      if (opener) opener.focus();
+    };
+    phone.querySelectorAll('[data-open-sheet]').forEach(button => {
+      button.addEventListener('click', () => {
+        opener = button;
+        sheet.hidden = false;
+        scrim.hidden = false;
+        phone.querySelector('.ops-main').inert = true;
+        phone.querySelector('.ops-nav').inert = true;
+        closeButton.focus();
+      });
+    });
+    phone.querySelectorAll('[data-close-sheet]').forEach(button => button.addEventListener('click', close));
+    sheet.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); close(); }
+      if (event.key === 'Tab') {
+        const buttons = [...sheet.querySelectorAll('button')];
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
+    });
+    sheet.querySelectorAll('[data-table]').forEach(button => {
+      button.addEventListener('click', () => {
+        sheet.querySelectorAll('[data-table]').forEach(table => table.setAttribute('aria-pressed', String(table === button)));
+        sheet.querySelector('.ops-selection').textContent = `Mesa ${button.dataset.table} seleccionada`;
+      });
+    });
+    phone.querySelectorAll('[data-filter]').forEach(button => {
+      button.addEventListener('click', () => {
+        phone.querySelectorAll('[data-filter]').forEach(filter => filter.setAttribute('aria-pressed', String(filter === button)));
+        const showOrder = button.dataset.filter === 'all';
+        phone.querySelector('[data-order-result]').hidden = !showOrder;
+        const empty = phone.querySelector('[data-empty-result]');
+        empty.hidden = showOrder;
+        empty.textContent = button.dataset.filter === 'preparing' ? 'No tienes comandas en preparación.' : 'No tienes comandas listas para servir.';
+      });
+    });
+  });
+  if (globalThis.lucide) lucide.createIcons();
+  if (globalThis.Tweak) {
+    root.querySelectorAll('.ops-launch').forEach(component => {
+      const state = { radius: 20, helper: true };
+      const render = () => {
+        component.style.setProperty('--action-radius', `${state.radius}px`);
+        component.querySelectorAll('[data-support]').forEach(note => { note.hidden = !state.helper; });
+      };
+      render();
+      const tweak = new Tweak({ container: component, onChange: render });
+      tweak.addSlider(state, 'radius', { label: 'Redondeado', min: 12, max: 28, step: 4, unit: 'px' });
+      tweak.addToggle(state, 'helper', { label: 'Texto de ayuda' });
+    });
+  }
+})();
+</script>
