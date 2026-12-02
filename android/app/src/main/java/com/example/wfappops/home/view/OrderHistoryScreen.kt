@@ -45,7 +45,9 @@ internal fun OrderHistoryScreen(
     onRetry: () -> Unit,
     canOpenOrder: Boolean,
     onOpenOrder: (RegisteredOrder) -> Unit,
-    refreshWarning: Boolean = false
+    refreshWarning: Boolean = false,
+    refreshing: Boolean = false,
+    remoteRefreshFailed: Boolean = false
 ) {
     val search = rememberTextFieldState()
     val query = search.text.toString().trim()
@@ -63,7 +65,7 @@ internal fun OrderHistoryScreen(
         if (refreshWarning) com.example.wfappops.ui.components.InlineMessage(
             stringResource(R.string.orders_cached_warning), com.example.wfappops.ui.theme.StatusTone.WARNING,
             Modifier.padding(horizontal = WfSpacing.lg))
-        WfScreenTitle(stringResource(R.string.ops_orders), stringResource(R.string.orders_last_two_days))
+        WfScreenTitle(stringResource(R.string.ops_orders))
         OrderSearchField(search, stringResource(R.string.orders_search),
             Modifier.fillMaxWidth().padding(horizontal = WfSpacing.lg, vertical = WfSpacing.sm))
         WfFilterChips(
@@ -79,8 +81,13 @@ internal fun OrderHistoryScreen(
         ) {
             val dailyOrders = filteredOrders?.getOrNull()
             when {
-                orders == null -> item { CircularProgressIndicator(Modifier.padding(WfSpacing.sm)) }
+                orders == null || dailyOrders?.isEmpty() == true && refreshing -> item {
+                    CircularProgressIndicator(Modifier.padding(WfSpacing.sm))
+                }
                 dailyOrders == null -> item { ErrorState(stringResource(R.string.home_orders_error), onRetry) }
+                dailyOrders.isEmpty() && remoteRefreshFailed -> item {
+                    ErrorState(stringResource(R.string.home_orders_error), onRetry)
+                }
                 dailyOrders.isEmpty() -> item {
                     EmptyState(
                         stringResource(R.string.state_empty_orders_title),

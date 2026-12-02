@@ -27,12 +27,19 @@ internal fun LazyListScope.orderHistoryItems(
     onOpenOrder: (RegisteredOrder) -> Unit,
     emptyMessage: Int,
     limit: Int = Int.MAX_VALUE,
-    filter: HomeOrderFilter = HomeOrderFilter.ALL
+    filter: HomeOrderFilter = HomeOrderFilter.ALL,
+    refreshing: Boolean = false,
+    remoteRefreshFailed: Boolean = false
 ) {
     val orders = result?.getOrNull()
     when {
-        result == null -> item { CircularProgressIndicator(Modifier.padding(WfSpacing.sm)) }
+        result == null || orders?.isEmpty() == true && refreshing -> item {
+            CircularProgressIndicator(Modifier.padding(WfSpacing.sm))
+        }
         orders == null -> item {
+            ErrorState(stringResource(R.string.home_orders_error), onRetry)
+        }
+        orders.isEmpty() && remoteRefreshFailed -> item {
             ErrorState(stringResource(R.string.home_orders_error), onRetry)
         }
         orders.isEmpty() -> item {

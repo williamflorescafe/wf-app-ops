@@ -139,7 +139,7 @@ class OrderHistoryPeriodTest {
             val empty = order(4, "2026-11-24T18:00:00Z", "Mesa sin productos").copy(products = emptyList())
             WfTheme { OrderHistoryScreen(state.orders(true)?.map { it + empty }, day, {}, false, {}) }
         }
-        compose.onNodeWithText(app.getString(R.string.orders_last_two_days)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.ops_orders)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.home_orders_today)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.orders_yesterday)).assertIsDisplayed()
         compose.onNodeWithText("Mesa de hoy").assertIsDisplayed()

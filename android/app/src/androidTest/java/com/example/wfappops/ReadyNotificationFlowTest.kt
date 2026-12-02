@@ -5,7 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.wfappops.auth.ActiveOpsAccess
 import com.example.wfappops.auth.OpsAccess
 import com.example.wfappops.notifications.*
-import com.example.wfappops.orders.data.OrderRepository
+import com.example.wfappops.orders.data.TableStore
 import com.example.wfappops.orders.model.*
 import java.time.Instant
 import java.util.UUID
@@ -17,7 +17,7 @@ import org.junit.Test
 
 class ReadyNotificationFlowTest {
     @Test
-    fun manualReadyTransitionReachesObserverPostsOnceAndClearsAfterServing() = runBlocking {
+    fun readyTransitionPostsOncePersistsAndClearsAfterServing() = runBlocking {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         val manager = app.getSystemService(NotificationManager::class.java)!!
         val notifier = ReadyProductNotifier(app)
@@ -31,18 +31,21 @@ class ReadyNotificationFlowTest {
         notifier.selectRecipient(recipient)
         try {
             val worker = TableWorker(recipient.employeeId, recipient.name)
-            val repository = OrderRepository(app, business, localDraftEmployeeId = worker.id)
-            val visit = repository.update { it.open(1, worker) }.visits.single()
-            repository.update { it.add(visit.id, OrderLine("Producto de prueba", 1, 100))
-                .sendLocally(visit.id, worker, Instant.now()) }
-            val key = DispatchLineKey(visit.id, 0, 0)
-            repository.update { it.advanceOrderLine(key, KitchenItemStatus.SENT, Instant.now()) }
-            assertTrue(readyProductNotices(app, recipient).first().isEmpty())
-            val observed = async(start = CoroutineStart.UNDISPATCHED) {
-                withTimeout(5000) { readyProductNotices(app, recipient).first { it.isNotEmpty() } }
-            }
-            repository.update { it.advanceOrderLine(key, KitchenItemStatus.IN_PREPARATION, Instant.now()) }
-            val notices = observed.await()
+            val unitId = UUID.randomUUID().toString()
+            val line = OrderLine("Producto de prueba", 1, 100, kitchenStatus = KitchenItemStatus.SENT,
+                remoteUnitIds = listOf(unitId), remoteLineNumber = 1)
+            val dispatch = OrderDispatch(Instant.now(), worker.name, listOf(line),
+                employeeId = worker.id, remoteId = UUID.randomUUID().toString())
+            val visit = TableVisit(UUID.randomUUID().toString(), 1, apiBacked = true,
+                remoteOrderId = UUID.randomUUID().toString(), orderNumber = 1, dispatches = listOf(dispatch))
+            val store = TableStore(app, business)
+            store.update { TableService(listOf(visit)) }
+            assertTrue(store.read().readyNoticesFor(worker.id).isEmpty())
+            store.update { TableService(listOf(visit.copy(dispatches = listOf(
+                dispatch.copy(lines = listOf(line.copy(kitchenStatus = KitchenItemStatus.READY)))
+            )))) }
+            val notices = TableStore(app, business).read().readyNoticesFor(worker.id)
+            assertEquals(1, notices.size)
             notifier.sync(recipient, notices)
             withTimeout(5000) {
                 while (manager.activeNotifications.none { it.tag == recipient.tag }) delay(50)
@@ -56,8 +59,10 @@ class ReadyNotificationFlowTest {
             notifier.sync(recipient, notices, reminderAt)
             assertEquals(2, history.read().entries.size)
             assertEquals(LocalNotificationKind.SERVE_REMINDER, history.read().entries.last().kind)
-            repository.update { it.advanceOrderLine(key, KitchenItemStatus.READY, Instant.now()) }
-            val served = readyProductNotices(app, recipient).first()
+            store.update { TableService(listOf(visit.copy(dispatches = listOf(
+                dispatch.copy(lines = listOf(line.copy(kitchenStatus = KitchenItemStatus.DELIVERED)))
+            )))) }
+            val served = TableStore(app, business).read().readyNoticesFor(worker.id)
             assertTrue(served.isEmpty())
             notifier.sync(recipient, served)
             assertEquals(2, NotificationHistoryStore(app, recipient).read().entries.size)

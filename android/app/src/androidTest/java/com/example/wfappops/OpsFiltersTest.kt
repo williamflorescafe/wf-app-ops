@@ -34,7 +34,7 @@ class OpsFiltersTest {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent { WfTheme { OrdersUnavailableScreen() } }
         capture("ops-comandas-filters.png")
-        compose.onNodeWithText(app.getString(R.string.orders_last_two_days)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.ops_orders)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.home_my_orders)).assertIsSelected()
         compose.onAllNodesWithText(app.getString(R.string.ops_filter_all))[0].performClick().assertIsSelected()
         compose.onNodeWithText(app.getString(R.string.order_ready)).performClick().assertIsSelected()

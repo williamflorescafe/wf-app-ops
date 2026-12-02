@@ -40,7 +40,7 @@ internal fun TableVisit.fulfillmentActions(line: OrderLine): List<FulfillmentAct
     } }
 }
 
-/** expected_version corresponde a cada unidad, nunca a la versión de la comanda. */
+/** Cada acción usa la revisión de su registro: seguimiento o confirmación de entrega anterior. */
 internal fun capturePreparation(visit: TableVisit, line: OrderLine, requested: FulfillmentAction? = null,
                                 reason: String = "", confirmed: Boolean = false): PreparationCommand {
     val action = requireNotNull(requested ?: visit.preparationAction(line)) { "Actualiza el producto: esta acción no está disponible." }
@@ -48,7 +48,7 @@ internal fun capturePreparation(visit: TableVisit, line: OrderLine, requested: F
     if (action.needsReason) require(reason.trim().length in 3..1000 && confirmed) { "Escribe el motivo y confirma la corrección o entrega observada." }
     val units = JSONArray(line.remoteUnitIds.map { id ->
         val unit = FulfillmentUnit(checkNotNull(visit.remoteFulfillment[id]))
-        JSONObject().put("unit_id", id).put("expected_version", unit.version ?: JSONObject.NULL).also { entry ->
+        JSONObject().put("unit_id", id).put("expected_version", unit.versionFor(action) ?: JSONObject.NULL).also { entry ->
             action.correction?.let { entry.put(if (action == FulfillmentAction.REVOKE_LEGACY) "corrects_operation_id" else "corrects_event_id", unit.correctionId(action)) }
         }
     })
@@ -75,7 +75,7 @@ internal fun validatePreparation(visit: TableVisit, command: PreparationCommand)
         require(seen.add(id))
         val current = FulfillmentUnit(checkNotNull(visit.remoteFulfillment[id]))
         val expected = if (selection.isNull("expected_version")) null else selection.getInt("expected_version")
-        require((command.action.legacy || expected != null) && current.orderId == command.orderId && current.version == expected &&
+        require((command.action.legacy || expected != null) && current.orderId == command.orderId && current.versionFor(command.action) == expected &&
             current.allows(command.action.capability) && current.status != KitchenItemStatus.CANCELED) {
             "El producto cambió. Actualízalo antes de confirmar."
         }
@@ -85,6 +85,9 @@ internal fun validatePreparation(visit: TableVisit, command: PreparationCommand)
         }
     }
 }
+
+private fun FulfillmentUnit.versionFor(action: FulfillmentAction): Int? =
+    if (action.legacy) legacyVersion else version
 
 private fun FulfillmentUnit.correctionId(action: FulfillmentAction): String? {
     val json = JSONObject(payload)

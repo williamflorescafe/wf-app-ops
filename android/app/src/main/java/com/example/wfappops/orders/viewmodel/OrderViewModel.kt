@@ -99,8 +99,15 @@ internal class OrderViewModel(
             source.copy(table = visit.table).withVisits(service, visit.id)
         } else {
             val refresh = visitId?.let { id ->
-                repository.read { it.visits.firstOrNull { visit -> visit.id == id } }?.remoteOrderId
-                    ?.let { repository.refreshOrder(id) }
+                val visit = repository.read { it.visits.firstOrNull { visit -> visit.id == id } }
+                when {
+                    visit?.remoteOrderId != null -> repository.refreshOrder(id)
+                    visit?.closed == false && visit.remoteTableId != null && visit.locationId != null -> {
+                        repository.refreshOrders(visit.locationId, true)
+                        null
+                    }
+                    else -> null
+                }
             }
             repository.read { source.copy(trackingWarning = refresh?.trackingWarning).withVisits(it, visitId) }
         }
@@ -281,13 +288,17 @@ internal class OrderViewModel(
 
     fun cancelOrder(expectedVersion: Int, reason: String) {
         val visit = uiState.value.visit ?: return
-        runOperation { current ->
+        runOperation(updatingUnitIds = visit.dispatches.flatMap { it.lines }.flatMap { it.remoteUnitIds }.toSet()) { current ->
             repository.cancel(visit.id, expectedVersion, reason)
             repository.read { current.withVisits(it, visit.id) }
         }
     }
 
-    fun refreshRemote() { if (uiState.value.visit?.remoteOrderId != null && !uiState.value.busy) reload() }
+    fun refreshRemote() {
+        val visit = uiState.value.visit ?: return
+        if (!visit.closed && (visit.remoteOrderId != null || visit.remoteTableId != null) &&
+            !uiState.value.busy && !uiState.value.refreshing) reload()
+    }
 
     fun recoverDraft() {
         val previous = uiState.value.visit?.takeIf { it.closed && it.draft.isNotEmpty() && it.pendingSend == null } ?: return
@@ -321,7 +332,7 @@ internal class OrderViewModel(
         if (visit.remoteFulfillment.isNotEmpty()) {
             if (line.dispatchStatus != KitchenItemStatus.READY || FulfillmentAction.DELIVER !in repository.availableActions(visit, line)) return
             val request = FulfillmentRequest(visit, line, FulfillmentAction.DELIVER)
-            runOperation { current ->
+            runOperation(updatingUnitIds = line.remoteUnitIds.toSet()) { current ->
                 repository.prepare(visit.id, request)
                 repository.read { current.withVisits(it, visit.id) }
             }
@@ -333,7 +344,10 @@ internal class OrderViewModel(
     fun cancelLines(dispatchIndex: Int, lineIndices: Set<Int>, reason: String, version: Int) {
         val visit = uiState.value.visit ?: return
         if (!uiState.value.canUpdateLines) return
-        runOperation { current ->
+        val units = visit.pendingCancellation?.let { pendingUnitIds(it) }
+            ?: visit.dispatches.getOrNull(dispatchIndex)?.lines.orEmpty()
+                .filterIndexed { index, _ -> index in lineIndices }.flatMap { it.remoteUnitIds }.toSet()
+        runOperation(updatingUnitIds = units) { current ->
             repository.cancelUnits(visit.id, dispatchIndex, lineIndices, reason, version)
             repository.read { current.withVisits(it, visit.id) }
         }
@@ -341,7 +355,10 @@ internal class OrderViewModel(
 
     fun retryPreparation() {
         val visit = uiState.value.visit?.takeIf { it.pendingPreparation != null } ?: return
-        runOperation { current ->
+        val command = com.example.wfappops.orders.data.PreparationCommand.decode(checkNotNull(visit.pendingPreparation))
+        val units = org.json.JSONObject(command.body).getJSONArray("units")
+        val ids = (0 until units.length()).map { units.getJSONObject(it).getString("unit_id") }.toSet()
+        runOperation(updatingUnitIds = ids) { current ->
             repository.prepare(visit.id, null)
             repository.read { current.withVisits(it, visit.id) }
         }
@@ -351,7 +368,7 @@ internal class OrderViewModel(
 
     fun operateCaptured(request: FulfillmentRequest) {
         val visit = uiState.value.visit?.takeIf { it.id == request.snapshot.id && it.remoteOrderId == request.snapshot.remoteOrderId } ?: return
-        runOperation { current ->
+        runOperation(updatingUnitIds = request.line.remoteUnitIds.toSet()) { current ->
             repository.prepare(visit.id, request)
             repository.read { current.withVisits(it, visit.id) }
         }
@@ -390,17 +407,25 @@ internal class OrderViewModel(
         }
     }
 
+    private fun pendingUnitIds(body: String): Set<String> {
+        val ids = org.json.JSONObject(body).getJSONArray("unit_ids")
+        return (0 until ids.length()).map { ids.getString(it) }.toSet()
+    }
+
     private fun runOperation(blocking: Boolean = true, errorSource: OrderErrorSource = OrderErrorSource.OPERATION,
+        updatingUnitIds: Set<String> = emptySet(),
         operation: suspend (OrderUiState) -> OrderUiState) {
-        if (uiState.value.busy) return
+        if (uiState.value.busy || uiState.value.refreshing) return
         viewModelScope.launch {
           operationMutex.withLock {
             val current = uiState.value
-            mutableUiState.value = current.copy(busy = blocking, storageError = false, productSelectionChanged = false, operationMessage = null)
+            mutableUiState.value = current.copy(busy = blocking,
+                refreshing = errorSource == OrderErrorSource.REFRESH, updatingUnitIds = updatingUnitIds,
+                storageError = false, productSelectionChanged = false, operationMessage = null)
             try {
                 val updated = operation(current)
                 mutableUiState.update { latest -> updated.copy(
-                    busy = false, storageError = false, operationMessage = null,
+                    busy = false, refreshing = false, updatingUnitIds = emptySet(), storageError = false, operationMessage = null,
                     locations = latest.locations, selectedLocationId = latest.selectedLocationId,
                     apiTables = latest.apiTables, tablesLoading = latest.tablesLoading, tablesUserRefreshing = latest.tablesUserRefreshing,
                     menuLocations = latest.menuLocations, menuLocationId = latest.menuLocationId,
@@ -408,13 +433,17 @@ internal class OrderViewModel(
                     openingSelectedTable = latest.openingSelectedTable && updated.visit?.remoteTableId == null
                 ) }
                 val boundLocation = updated.visit?.locationId
-                if (updated.visit?.closed == false && (catalog.value == null || boundLocation != null && boundLocation != catalogLocationId)) loadCatalog()
+                if (catalogLocationId != null && updated.visit?.closed == false &&
+                    (catalog.value == null || boundLocation != null && boundLocation != catalogLocationId)) loadCatalog()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 val apiError = error as? com.example.wfappops.core.model.ApiException
                 val cached = runCatching { repository.read { service -> uiState.value.withVisits(service, visitId) } }.getOrNull()
                 val message = when (apiError?.code) {
+                    "rate_limited" -> "Hay demasiadas consultas en este momento. Espera unos segundos y vuelve a intentarlo."
+                    "pos.order_has_delivered_units" -> "La comanda tiene productos registrados como entregados. Corrige las entregas antes de anularla."
+                    "pos.fulfillment_stale_version" -> "El producto cambió. Revisa su estado actualizado antes de volver a confirmar la acción."
                     "pos.stale_version" -> "La comanda cambió. Revisa su contenido actualizado antes de volver a anular."
                     "pos.prices_changed" -> "Los precios cambiaron. Actualiza Carta y revisa los productos del borrador antes de enviar."
                     "pos.table_occupied" -> "La mesa ya tiene una comanda abierta. Tu borrador se conserva."
@@ -422,10 +451,12 @@ internal class OrderViewModel(
                     else -> apiError?.serverMessage ?: apiError?.fieldErrors?.values?.firstOrNull()
                         ?: error.message?.takeIf { error is IllegalStateException || error is IllegalArgumentException }
                 }
-                mutableUiState.update { (cached ?: it).copy(busy = false, storageError = true, errorSource = errorSource, operationMessage = message, openingSelectedTable = false,
+                mutableUiState.update { (cached ?: it).copy(busy = false, refreshing = false, updatingUnitIds = emptySet(), storageError = true, errorSource = errorSource, operationMessage = message, openingSelectedTable = false,
                     sessionExpired = it.sessionExpired || apiError?.status == 401,
                     closureReadiness = null) }
                 if (apiError?.code == "pos.prices_changed") loadMenu(true)
+            } finally {
+                mutableUiState.update { it.copy(busy = false, refreshing = false, updatingUnitIds = emptySet()) }
             }
           }
         }

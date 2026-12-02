@@ -26,4 +26,8 @@ internal object WfIcons {
     /** Caja registradora para finalizar la atención y registrarla para caja. */
     @get:DrawableRes
     val Cashier: Int get() = R.drawable.ic_order_cashier
+
+    /** Círculo tachado para anular una comanda. */
+    @get:DrawableRes
+    val CancelOrder: Int get() = R.drawable.ic_order_cancel
 }

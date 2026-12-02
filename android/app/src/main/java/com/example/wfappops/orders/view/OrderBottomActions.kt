@@ -4,6 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -20,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -69,6 +74,7 @@ internal fun OrderBottomActions(
                         text = stringResource(if (clearing) R.string.tables_cancel else R.string.order_products_cta),
                         description = stringResource(label), primary = false,
                         enabled = !busy && clearing == selecting && (clearing || addingEnabled),
+                        attention = !clearing && !selecting && !hasDraft && !hasDispatches,
                         onClick = if (clearing) onClear else onAdd)
                 }
                 val sendWeight by animateFloatAsState(if (hasSentSelection) 0f else 1f, tween(240), label = "Ancho de envío")
@@ -138,12 +144,22 @@ private fun ProductActionsMenu(actions: List<ProductAction>) {
 
 @Composable
 private fun DockButton(icon: Int, text: String, description: String, primary: Boolean,
-                       enabled: Boolean, loading: Boolean = false, onClick: () -> Unit) {
+                       enabled: Boolean, loading: Boolean = false, attention: Boolean = false,
+                       onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val ink = if (primary) Color.White else scheme.primary
     val background = if (primary) ColorTokens.PrimaryDeep else scheme.surfaceContainerLowest
+    val attentionAlpha = if (attention && enabled && !loading) {
+        val alpha by rememberInfiniteTransition(label = "Agregar productos").animateFloat(
+            initialValue = 1f, targetValue = 0.55f,
+            animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
+            label = "Parpadeo de comanda vacía"
+        )
+        alpha
+    } else 1f
     Button(onClick = onClick, enabled = enabled, shape = CircleShape,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = description },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).alpha(attentionAlpha)
+            .semantics { contentDescription = description },
         contentPadding = PaddingValues(horizontal = 3.dp), colors = ButtonDefaults.buttonColors(
             containerColor = background, contentColor = ink, disabledContainerColor = background,
             disabledContentColor = ink.copy(alpha = .48f))) {

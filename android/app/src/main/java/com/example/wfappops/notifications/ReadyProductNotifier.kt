@@ -36,6 +36,31 @@ internal class ReadyProductNotifier(context: Context) {
     private val manager = checkNotNull(app.getSystemService(NotificationManager::class.java))
     private val preferences = app.getSharedPreferences("ready-product-notifications", Context.MODE_PRIVATE)
 
+    fun soundInSilentMode(): Boolean = preferences.getBoolean("sound-in-silent-mode", false)
+
+    fun setSoundInSilentMode(enabled: Boolean) {
+        preferences.edit { putBoolean("sound-in-silent-mode", enabled) }
+    }
+
+    fun selectedSound(): Uri? {
+        ensureChannel()
+        return manager.getNotificationChannel(CHANNEL)?.sound
+    }
+
+    fun testSound(): Int? {
+        if (!enabled()) return R.string.notification_require_permission
+        val audio = checkNotNull(app.getSystemService(AudioManager::class.java))
+        val media = useMediaSound(audio)
+        if (!media && audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) {
+            return R.string.notification_require_volume
+        }
+        return ReadyProductSound.play(app, useMedia = media)
+    }
+
+    private fun useMediaSound(audio: AudioManager): Boolean = soundInSilentMode() &&
+        (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL ||
+            audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0)
+
     fun enabled(): Boolean = manager.areNotificationsEnabled() &&
         manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
 
@@ -51,14 +76,17 @@ internal class ReadyProductNotifier(context: Context) {
         val sound = channel?.sound
         val soundConfigured = sound != null && (!RingtoneManager.isDefault(sound) ||
             RingtoneManager.getActualDefaultRingtoneUri(app, RingtoneManager.TYPE_NOTIFICATION) != null)
-        return NotificationReadiness(
+        val mediaSound = useMediaSound(audio)
+        val issue = NotificationReadiness(
             allowed = enabled(),
-            channelSound = soundConfigured && channel.importance >= NotificationManager.IMPORTANCE_DEFAULT,
+            channelSound = (soundConfigured || mediaSound) && channel.importance >= NotificationManager.IMPORTANCE_DEFAULT,
             hasVibrator = canVibrate,
             channelVibration = channel?.shouldVibrate() == true,
-            deviceAudible = audio.ringerMode == AudioManager.RINGER_MODE_NORMAL && audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0,
+            deviceAudible = if (mediaSound) audio.getStreamVolume(AudioManager.STREAM_MUSIC) > 0
+                else audio.ringerMode == AudioManager.RINGER_MODE_NORMAL && audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0,
             doNotDisturb = manager.currentInterruptionFilter !in listOf(NotificationManager.INTERRUPTION_FILTER_ALL, NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
         ).issue
+        return if (issue == NotificationIssue.DEVICE_SOUND && mediaSound) NotificationIssue.MEDIA_VOLUME else issue
     }
 
     fun openRequiredSettings(issue: NotificationIssue) {
@@ -134,6 +162,12 @@ internal class ReadyProductNotifier(context: Context) {
                         group.mapNotNull { update.history.firstSeen[it.identity] }.maxOrNull() ?: now, first.locationName)
                 }
                 manager.notify(tag, NOTIFICATION_ID, buildNotification(recipient, entries, silent = !hasNewMessages && !remind))
+                val audio = checkNotNull(app.getSystemService(AudioManager::class.java))
+                if ((hasNewMessages || remind) && useMediaSound(audio) &&
+                    (manager.getNotificationChannel(CHANNEL)?.importance ?: NotificationManager.IMPORTANCE_NONE) >=
+                        NotificationManager.IMPORTANCE_DEFAULT) {
+                    ReadyProductSound.play(app)
+                }
                 preferences.edit { putStringSet("posted/$tag", postedKeys + current) }
             } catch (_: SecurityException) {
                 return@synchronized

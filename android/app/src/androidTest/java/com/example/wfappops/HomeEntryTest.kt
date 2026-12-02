@@ -21,6 +21,26 @@ import org.junit.Test
 class HomeEntryTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun pullingDownOnEmptyHomeRefreshesOnceWhileLoading() {
+        var refreshes = 0
+        val refreshing = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent { WfTheme {
+            HomeScreen(
+                employeeName = "Álvaro", canOpenOrder = true, onCreateOrder = {},
+                openOrders = Result.success(emptyList()), filter = HomeOrderFilter.ALL,
+                onFilter = {}, onRetry = { refreshes++; refreshing.value = true },
+                onOpenOrder = {}, refreshing = refreshing.value
+            )
+        } }
+        compose.onRoot().performTouchInput { swipeDown(durationMillis = 600) }
+        compose.runOnIdle { assertEquals(1, refreshes) }
+        compose.onRoot().performTouchInput { swipeDown(durationMillis = 600) }
+        compose.runOnIdle {
+            assertEquals(1, refreshes)
+            refreshing.value = false
+        }
+    }
+
     @Test fun heroAndBellHaveIndependentActions() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         var created = 0

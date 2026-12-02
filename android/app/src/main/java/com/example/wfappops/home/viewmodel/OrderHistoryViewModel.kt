@@ -79,16 +79,23 @@ internal data class OrderHistoryUiState(
 
 internal class OrderHistoryViewModel(
     private val repository: (String) -> OrderHistorySource,
-    private val clock: Clock = Clock.system(tableZone)
+    private val clock: Clock = Clock.system(tableZone),
+    private val elapsedMillis: () -> Long = { System.nanoTime() / 1_000_000 }
 ) : ViewModel() {
     private val state = MutableStateFlow(OrderHistoryUiState())
     val uiState = state.asStateFlow()
     private var request: Job? = null
+    private var lastRefreshedScope: OrderHistoryScope? = null
+    private var lastRefreshedAt: Long? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun load(scope: OrderHistoryScope, refresh: Boolean = false) {
+    fun load(scope: OrderHistoryScope, refresh: Boolean = false, automatic: Boolean = false) {
         val current = state.value
         val today = clock.instant().atZone(tableZone).toLocalDate()
+        if (current.scope == scope && current.refreshing) return
+        val age = lastRefreshedAt?.let { elapsedMillis() - it }
+        if (automatic && current.scope == scope && current.day == today &&
+            lastRefreshedScope == scope && age != null && age in 0 until 30_000) return
         if (!refresh && current.scope == scope && current.day == today) return
         request?.cancel()
         if (current.scope != scope || current.day != today) state.value = OrderHistoryUiState(scope, day = today, refreshing = true)
@@ -99,7 +106,12 @@ internal class OrderHistoryViewModel(
                 coroutineScope {
                 launch {
                     try {
-                        scope.locationId?.let { source.refreshOrders(it, refresh) }
+                        scope.locationId?.let {
+                            val startedAt = elapsedMillis()
+                            source.refreshOrders(it, refresh)
+                            lastRefreshedScope = scope
+                            lastRefreshedAt = startedAt
+                        }
                         state.update { it.copy(refreshing = false, refreshWarning = false, remoteRefreshFailed = false) }
                     } catch (error: Exception) {
                         if (error is CancellationException || error is com.example.wfappops.core.model.ApiException && error.status == 401) throw error
@@ -131,6 +143,8 @@ internal class OrderHistoryViewModel(
 
     fun clear() {
         request?.cancel()
+        lastRefreshedScope = null
+        lastRefreshedAt = null
         state.value = OrderHistoryUiState()
     }
 }

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -132,8 +133,16 @@ internal fun OrderTableHeader(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (onCancelOrder != null) androidx.compose.material3.TextButton(onClick = onCancelOrder, enabled = enabled) {
-                Text(stringResource(R.string.order_cancel_title), color = scheme.onPrimary)
+            if (onCancelOrder != null) IconButton(
+                onClick = onCancelOrder,
+                enabled = enabled,
+                modifier = Modifier.size(WfSize.minTouchTarget)
+            ) {
+                Icon(
+                    painterResource(WfIcons.CancelOrder),
+                    contentDescription = stringResource(R.string.order_cancel_title),
+                    modifier = Modifier.size(24.dp)
+                )
             }
             if (onCashier != null) {
                 val blockedLabel = stringResource(R.string.order_cashier_pending)
@@ -293,7 +302,8 @@ internal fun RegisteredDispatchCard(
     attentionRequest: Int = 0,
     selectionEnabled: Boolean = true,
     statusActionsOnly: Boolean = false,
-    canAdvanceLine: (OrderLine) -> Boolean = { true }
+    canAdvanceLine: (OrderLine) -> Boolean = { true },
+    updatingUnitIds: Set<String> = emptySet()
 ) {
     val haptics = LocalHapticFeedback.current
     val toggleLine = onToggleLine.takeIf { selectionEnabled && !busy && dispatch.canceledAt == null }
@@ -320,6 +330,7 @@ internal fun RegisteredDispatchCard(
             OrderLineContent(
                 line = if (dispatch.canceledAt == null) line else line.copy(kitchenStatus = KitchenItemStatus.CANCELED),
                 busy = busy,
+                statusUpdating = line.remoteUnitIds.any { it in updatingUnitIds },
                 statusActionsOnly = statusActionsOnly,
                 marked = canMark && index in markedLines,
                 onToggleMark = toggleLine?.takeIf { canMark && selected }?.let { toggle -> { toggle(index) } },
@@ -444,6 +455,7 @@ private fun OrderSection(
 private fun OrderLineContent(
     line: OrderLine,
     busy: Boolean = false,
+    statusUpdating: Boolean = false,
     onAdjust: ((Int) -> Unit)? = null,
     onEditNote: (() -> Unit)? = null,
     marked: Boolean = false,
@@ -491,6 +503,7 @@ private fun OrderLineContent(
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WfSpacing.xs)) {
             OrderLineDetails(line, busy, onAdjust, onLongPress,
+                statusUpdating = statusUpdating,
                 hideStatus = selectingForSend,
                 onStatusClick = if (statusActionsOnly) onAdvance ?: onDeliver else null,
                 statusClickLabel = advanceLabel ?: if (onDeliver != null) stringResource(R.string.order_confirm_delivery, line.product) else null)
@@ -518,7 +531,8 @@ private fun OrderLineDetails(
     onLongPress: (() -> Unit)?,
     onStatusClick: (() -> Unit)? = null,
     statusClickLabel: String? = null,
-    hideStatus: Boolean = false
+    hideStatus: Boolean = false,
+    statusUpdating: Boolean = false
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(
@@ -567,7 +581,17 @@ private fun OrderLineDetails(
                     .clickable(enabled = !busy, onClickLabel = statusClickLabel, role = Role.Button, onClick = onStatusClick)
                 Column(Modifier.width(KitchenStatusWidth).then(action), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center) {
-                    KitchenStatusLabel(line.dispatchStatus)
+                    if (statusUpdating) {
+                        val loadingLabel = stringResource(R.string.order_updating_status, line.product)
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp).semantics {
+                                contentDescription = loadingLabel
+                            },
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        KitchenStatusLabel(line.dispatchStatus)
+                    }
                 }
             }
         }

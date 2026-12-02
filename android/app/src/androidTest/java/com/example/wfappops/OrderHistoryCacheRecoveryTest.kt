@@ -13,6 +13,51 @@ import org.junit.Test
 import java.time.Instant
 
 class OrderHistoryCacheRecoveryTest {
+    @Test fun automaticResumeReusesRecentRefreshButManualAndColdLoadsQueryAgain() = runBlocking<Unit> {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        var elapsed = 0L
+        var calls = 0
+        val source = object : OrderHistorySource {
+            override suspend fun refreshOrders(locationId: String, force: Boolean) { calls++ }
+            override fun <T> observe(select: (TableService) -> T): Flow<T> = flowOf(select(TableService()))
+        }
+        val scope = OrderHistoryScope("business", "worker", "1")
+        lateinit var model: OrderHistoryViewModel
+        suspend fun waitForRefresh() {
+            withTimeout(5000) { model.uiState.first { !it.refreshing && it.result?.isSuccess == true } }
+        }
+        instrumentation.runOnMainSync {
+            model = OrderHistoryViewModel(repository = { source }, elapsedMillis = { elapsed })
+            model.load(scope, refresh = true, automatic = true)
+        }
+        try {
+            waitForRefresh()
+            instrumentation.runOnMainSync {
+                assertEquals(1, calls)
+                elapsed = 1_000
+                model.load(scope, refresh = true, automatic = true)
+                assertEquals(1, calls)
+                model.load(scope, refresh = true)
+            }
+            waitForRefresh()
+            instrumentation.runOnMainSync {
+                assertEquals(2, calls)
+                elapsed = 32_000
+                model.load(scope, refresh = true, automatic = true)
+            }
+            waitForRefresh()
+            instrumentation.runOnMainSync {
+                assertEquals(3, calls)
+                model.clear()
+                model.load(scope, refresh = true, automatic = true)
+            }
+            waitForRefresh()
+            instrumentation.runOnMainSync { assertEquals(4, calls) }
+        } finally {
+            instrumentation.runOnMainSync { model.clear() }
+        }
+    }
+
     private class Source : OrderHistorySource {
         val content = MutableStateFlow(TableService(listOf(TableVisit("draft", 50, apiBacked = true, locationId = "1",
             localDraftNumber = 1, openedAt = Instant.now(), openedBy = TableWorker("worker", "Colaborador"),

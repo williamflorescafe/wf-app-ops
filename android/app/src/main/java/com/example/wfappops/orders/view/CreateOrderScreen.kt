@@ -59,6 +59,7 @@ import com.example.wfappops.ui.components.ErrorState
 import com.example.wfappops.ui.components.WfDialog
 import com.example.wfappops.ui.components.WfButton
 import com.example.wfappops.ui.components.WfButtonStyle
+import com.example.wfappops.ui.components.WfRefreshContainer
 import com.example.wfappops.ui.theme.WfSpacing
 import com.example.wfappops.ui.theme.WfThemeExtras
 import kotlinx.coroutines.flow.first
@@ -105,7 +106,7 @@ internal fun CreateOrderScreen(
     val visit = state.visit
     val activeVisit = visit?.takeUnless { it.closed }
     val draft = visit?.draft.orEmpty()
-    val draftLocked = state.busy || visit?.pendingSend != null || visit?.pendingPreparation != null || visit?.pendingClose != null || visit?.closed == true
+    val draftLocked = state.busy || state.refreshing || visit?.pendingSend != null || visit?.pendingPreparation != null || visit?.pendingClose != null || visit?.closed == true
     var fulfillmentDecision by remember { mutableStateOf<SelectedFulfillment?>(null) }
     var showSendChoice by remember { mutableStateOf(false) }
     var choosingForSend by rememberSaveable(visit?.id, draft) { mutableStateOf(false) }
@@ -119,7 +120,7 @@ internal fun CreateOrderScreen(
     val singleSent = selectedIndex?.let { visit?.dispatches?.getOrNull(it)?.lines?.getOrNull(singleRow.lineIndex) }
     var cancellationVersion by remember { mutableStateOf<Int?>(null) }
     var cancellationReason by rememberSaveable { mutableStateOf("") }
-    val busy = state.busy
+    val busy = state.busy || state.refreshing
     val failed = state.storageError
     var showProducts by rememberSaveable(number, activeVisit?.id) {
         mutableStateOf(activeVisit?.remoteTableId != null && activeVisit.remoteOrderId == null && draft.isEmpty() && activeVisit.dispatches.isEmpty())
@@ -313,82 +314,99 @@ internal fun CreateOrderScreen(
                 CircularProgressIndicator()
             }
         } else if (number != null) {
-            LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(WfSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(WfSpacing.md)
+            WfRefreshContainer(
+                isRefreshing = state.refreshing,
+                onRefresh = onReload,
+                modifier = Modifier.fillMaxSize(),
+                enabled = !busy || state.refreshing
             ) {
-                state.trackingWarning?.let { warning -> item(key = "tracking-warning") {
-                    InlineMessage(stringResource(if (warning == TrackingWarning.ACCESS_DENIED)
-                        R.string.order_tracking_access_denied else R.string.order_tracking_unavailable), StatusTone.WARNING)
-                } }
-                if (failed && !showProducts) item {
-                    ErrorState(
-                        state.operationMessage ?: stringResource(R.string.state_save_unconfirmed), onRetry = onReload,
-                        busy = busy, retryLabel = stringResource(R.string.state_reload)
-                    )
-                }
-                if (visit?.pendingSend != null) item {
-                    Text(stringResource(R.string.order_pending_retry), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (visit?.closed == true && draft.isNotEmpty()) item {
-                    Text(stringResource(R.string.order_retained_draft), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    WfButton(stringResource(R.string.order_recover_draft), onClick = onRecoverDraft, enabled = !busy,
-                        style = WfButtonStyle.OUTLINED, fullWidth = true)
-                }
-                if (state.openTables == null && busy) item { CircularProgressIndicator() }
-                if (state.openTables != null && visit == null) item {
-                    Text(stringResource(R.string.order_table_unavailable))
-                }
-                if (visit?.closed == true) item {
-                    val label = when {
-                        visit.remoteStatus == "canceled" -> R.string.order_canceled
-                        visit.isDiscardedDraft -> R.string.order_draft_discarded
-                        visit.cashierHandoff != null -> R.string.order_cashier_registered
-                        else -> R.string.order_closed
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    contentPadding = PaddingValues(WfSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(WfSpacing.md)
+                ) {
+                    val tableAttention = state.attentions[
+                        com.example.wfappops.tables.TableReference(visit?.locationId.orEmpty(), visit?.remoteTableId.orEmpty())
+                    ] as? com.example.wfappops.tables.TableAttention.Occupied
+                    if (visit?.remoteOrderId == null && tableAttention != null && tableAttention.visitId != visit?.id) {
+                        item(key = "table-occupied") {
+                            InlineMessage(stringResource(R.string.order_draft_table_occupied), StatusTone.WARNING)
+                        }
                     }
-                    Text(stringResource(label), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    visit.remoteCancelReason?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                }
-                if (visit != null) {
-                    val realTracking = visit.remoteFulfillment.isNotEmpty()
-                    val canAdvance = realTracking && activeVisit != null && !selecting && !draftLocked
-                    items(visit.dispatches.size, key = { index -> "dispatch-$index" }) { index ->
-                        RegisteredDispatchCard(
-                            visit.dispatches[index], ordinal = visit.dispatches[index].sequence ?: (index + 1),
-                            selectionEnabled = activeVisit != null,
-                            statusActionsOnly = state.canSimulateLineStatus || realTracking,
-                            canAdvanceLine = { line -> realTracking && line.dispatchStatus == KitchenItemStatus.READY && FulfillmentAction.DELIVER in availableActions(visit, line) },
-                            selected = selecting,
-                            busy = draftLocked,
-                            attentionRequest = cashierPulseRequest.takeIf { cashierAttention?.cardIndex == index } ?: 0,
-                            markedLines = markedRows.filter { it.dispatchIndex == index }.map { it.lineIndex }.toSet(),
-                            onToggleLine = if (activeVisit != null && !draftLocked) {
-                                { lineIndex -> toggleRow(ProductRow(index, lineIndex)) }
-                            } else null,
-                            onAdvanceLine = if (canAdvance) {
-                                { lineIndex, expected -> onAdvanceLine(index, lineIndex, expected) }
-                            } else null
+                    state.trackingWarning?.let { warning -> item(key = "tracking-warning") {
+                        InlineMessage(stringResource(if (warning == TrackingWarning.ACCESS_DENIED)
+                            R.string.order_tracking_access_denied else R.string.order_tracking_unavailable), StatusTone.WARNING)
+                    } }
+                    if (failed && !showProducts) item {
+                        ErrorState(
+                            state.operationMessage ?: stringResource(R.string.state_save_unconfirmed), onRetry = onReload,
+                            busy = busy, retryLabel = stringResource(R.string.state_reload)
                         )
                     }
-                    if (draft.isNotEmpty()) item(key = "draft") {
-                        OrderDraftCard(
-                            lines = draft,
-                            selecting = selecting, markedLines = selectedDraftLines,
-                            onToggleLine = { index -> toggleRow(ProductRow(null, index)) },
-                            busy = draftLocked,
-                            attentionRequest = cashierPulseRequest.takeIf { cashierAttention?.cardIndex == visit.dispatches.size } ?: 0,
-                            onEditNote = { line ->
-                                note = line.note.orEmpty()
-                                editingNote = line
-                            },
-                            onAdjust = onChangeQuantity,
-                            onComment = activeVisit?.takeUnless { draftLocked }?.let { openVisit ->
-                                { comment = openVisit.comment.orEmpty(); editingComment = true }
-                            },
-                            comment = visit.comment,
-                            time = (visit.orderStartedAt ?: visit.openedAt)?.let { com.example.wfappops.tables.tableActivityTime.format(it) }
-                        )
+                    if (visit?.pendingSend != null) item {
+                        Text(stringResource(R.string.order_pending_retry), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (visit?.closed == true && draft.isNotEmpty()) item {
+                        Text(stringResource(R.string.order_retained_draft), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        WfButton(stringResource(R.string.order_recover_draft), onClick = onRecoverDraft, enabled = !busy,
+                            style = WfButtonStyle.OUTLINED, fullWidth = true)
+                    }
+                    if (state.openTables == null && busy) item { CircularProgressIndicator() }
+                    if (state.openTables != null && visit == null) item {
+                        Text(stringResource(R.string.order_table_unavailable))
+                    }
+                    if (visit?.closed == true) item {
+                        val label = when {
+                            visit.remoteStatus == "canceled" -> R.string.order_canceled
+                            visit.isDiscardedDraft -> R.string.order_draft_discarded
+                            visit.cashierHandoff != null -> R.string.order_cashier_registered
+                            else -> R.string.order_closed
+                        }
+                        Text(stringResource(label), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        visit.remoteCancelReason?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    }
+                    if (visit != null) {
+                        val realTracking = visit.remoteFulfillment.isNotEmpty()
+                        val canAdvance = realTracking && activeVisit != null && !selecting && !draftLocked
+                        items(visit.dispatches.size, key = { index -> "dispatch-$index" }) { index ->
+                            RegisteredDispatchCard(
+                                visit.dispatches[index], ordinal = visit.dispatches[index].sequence ?: (index + 1),
+                                selectionEnabled = activeVisit != null,
+                                statusActionsOnly = state.canSimulateLineStatus || realTracking,
+                                canAdvanceLine = { line -> realTracking && line.dispatchStatus == KitchenItemStatus.READY && FulfillmentAction.DELIVER in availableActions(visit, line) },
+                                selected = selecting,
+                                busy = draftLocked,
+                                updatingUnitIds = state.updatingUnitIds,
+                                attentionRequest = cashierPulseRequest.takeIf { cashierAttention?.cardIndex == index } ?: 0,
+                                markedLines = markedRows.filter { it.dispatchIndex == index }.map { it.lineIndex }.toSet(),
+                                onToggleLine = if (activeVisit != null && !draftLocked) {
+                                    { lineIndex -> toggleRow(ProductRow(index, lineIndex)) }
+                                } else null,
+                                onAdvanceLine = if (canAdvance) {
+                                    { lineIndex, expected -> onAdvanceLine(index, lineIndex, expected) }
+                                } else null
+                            )
+                        }
+                        if (draft.isNotEmpty()) item(key = "draft") {
+                            OrderDraftCard(
+                                lines = draft,
+                                selecting = selecting, markedLines = selectedDraftLines,
+                                onToggleLine = { index -> toggleRow(ProductRow(null, index)) },
+                                busy = draftLocked,
+                                attentionRequest = cashierPulseRequest.takeIf { cashierAttention?.cardIndex == visit.dispatches.size } ?: 0,
+                                onEditNote = { line ->
+                                    note = line.note.orEmpty()
+                                    editingNote = line
+                                },
+                                onAdjust = onChangeQuantity,
+                                onComment = activeVisit?.takeUnless { draftLocked }?.let { openVisit ->
+                                    { comment = openVisit.comment.orEmpty(); editingComment = true }
+                                },
+                                comment = visit.comment,
+                                time = (visit.orderStartedAt ?: visit.openedAt)?.let { com.example.wfappops.tables.tableActivityTime.format(it) }
+                            )
+                        }
                     }
                 }
             }

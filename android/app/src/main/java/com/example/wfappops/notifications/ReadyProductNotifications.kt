@@ -3,6 +3,18 @@ package com.example.wfappops.notifications
 import android.Manifest
 import android.content.Context
 import android.util.Log
+import android.widget.Toast
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.RadioButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -89,9 +101,37 @@ internal fun readyProductNotices(context: Context, recipient: ReadyNotificationR
 internal fun ReadyProductSoundSetting() {
     val context = LocalContext.current.applicationContext
     val notifier = remember(context) { ReadyProductNotifier(context) }
+    var soundInSilent by remember(notifier) { mutableStateOf(notifier.soundInSilentMode()) }
 
+    Column(Modifier.selectableGroup()) {
+        SoundModeOption(
+            selected = !soundInSilent,
+            title = R.string.notification_mode_normal
+        ) {
+            soundInSilent = false
+            notifier.setSoundInSilentMode(false)
+        }
+        SoundModeOption(
+            selected = soundInSilent,
+            title = R.string.notification_mode_intense,
+            description = R.string.notification_mode_intense_hint
+        ) {
+            soundInSilent = true
+            notifier.setSoundInSilentMode(true)
+        }
+    }
     WfButton(
-        text = stringResource(R.string.notification_configure),
+        text = stringResource(R.string.notification_test_sound),
+        onClick = {
+            notifier.testSound()?.let { message ->
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            }
+        },
+        style = WfButtonStyle.SECONDARY,
+        fullWidth = true
+    )
+    WfButton(
+        text = stringResource(R.string.notification_configure_sound),
         onClick = {
             val issue = notifier.requirementsIssue()
             if (issue == null) notifier.openSoundSettings() else notifier.openRequiredSettings(issue)
@@ -99,9 +139,23 @@ internal fun ReadyProductSoundSetting() {
         style = WfButtonStyle.BACK,
         fullWidth = true
     )
-    Text(
-        stringResource(R.string.notification_configuration_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+}
+
+@Composable
+private fun SoundModeOption(selected: Boolean, title: Int, description: Int? = null, onSelect: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+            description?.let {
+                Text(stringResource(it), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }

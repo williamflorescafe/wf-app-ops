@@ -60,6 +60,33 @@ class FulfillmentCommandTest {
             validatePreparation(visit(), command)
         }
     }
+    @Test fun legacyActionsUseConfirmationRevisionInsteadOfFulfillmentRevision() {
+        val units = mapOf(first to payload(first, null), second to payload(second, 9)).mapValues { (_, value) ->
+            val json = JSONObject(value)
+            json.getJSONObject("legacy_confirmation").put("version", 1)
+            json.toString()
+        }
+        val source = visit().copy(remoteFulfillment = units)
+        listOf(FulfillmentAction.CONFIRM_LEGACY, FulfillmentAction.REVOKE_LEGACY).forEach { action ->
+            val command = capturePreparation(source, line(), action, "Corrección observada", true)
+            val body = JSONObject(command.body).getJSONArray("units")
+            assertEquals(1, body.getJSONObject(0).getInt("expected_version"))
+            assertEquals(1, body.getJSONObject(1).getInt("expected_version"))
+            validatePreparation(source, command)
+        }
+    }
+
+    @Test fun rejectsChangedLegacyRevisionWhileFulfillmentIsStillNull() {
+        val json = JSONObject(payload(first, null))
+        json.getJSONObject("legacy_confirmation").put("version", 1)
+        val source = visit().copy(remoteFulfillment = mapOf(first to json.toString()))
+        val selected = line().copy(quantity = 1, remoteUnitIds = listOf(first))
+        val command = capturePreparation(source, selected, FulfillmentAction.REVOKE_LEGACY, "Error al registrar", true)
+        json.getJSONObject("legacy_confirmation").put("version", 2)
+        val newer = source.copy(remoteFulfillment = mapOf(first to json.toString()))
+        assertThrows(IllegalArgumentException::class.java) { validatePreparation(newer, command) }
+    }
+
     @Test fun legacyPreservesNullVersionAndUsesObservedDeliveryConfirmation() {
         val source = visit().copy(remoteFulfillment = mapOf(first to payload(first, null), second to payload(second, null)))
         val command = capturePreparation(source, line(), FulfillmentAction.CONFIRM_LEGACY, "Entrega observada", true)

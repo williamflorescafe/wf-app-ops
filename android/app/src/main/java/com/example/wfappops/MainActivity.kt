@@ -124,7 +124,10 @@ private fun OpsRoot(state: AccountUiState, account: AccountViewModel, modifier: 
         val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
         LaunchedEffect(scope, owner) {
             owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-                while (true) { history.load(scope, true); kotlinx.coroutines.delay(30_000) }
+                while (true) {
+                    history.load(scope, refresh = true, automatic = true)
+                    kotlinx.coroutines.delay(30_000)
+                }
             }
         }
         DisposableEffect(history) { onDispose { history.clear() } }
@@ -148,6 +151,8 @@ private fun OpsRoot(state: AccountUiState, account: AccountViewModel, modifier: 
                     when (tab) {
                         OpsTab.HOME -> HomeScreen(
                             refreshWarning = orders.refreshWarning,
+                            refreshing = orders.refreshing,
+                            remoteRefreshFailed = orders.remoteRefreshFailed,
                             employeeName = business.employeeName, canOpenOrder = !state.loading,
                             onCreateOrder = { openOrder() }, openOrders = orders.homeOrders(filter),
                             filter = filter, onFilter = { filter = it },
@@ -157,6 +162,8 @@ private fun OpsRoot(state: AccountUiState, account: AccountViewModel, modifier: 
                         )
                         OpsTab.ORDERS -> OrderHistoryScreen(
                             refreshWarning = orders.refreshWarning,
+                            refreshing = orders.refreshing,
+                            remoteRefreshFailed = orders.remoteRefreshFailed,
                             orders = orders.orders(true), day = orders.day,
                             onRetry = { history.load(scope, true) },
                             canOpenOrder = !state.loading, onOpenOrder = { openOrder(it.table, it.visitId) }

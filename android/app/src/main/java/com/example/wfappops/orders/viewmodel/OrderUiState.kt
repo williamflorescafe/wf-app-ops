@@ -13,6 +13,7 @@ internal data class OrderUiState(
     val visit: TableVisit? = null,
     val openTables: Set<Int>? = null,
     val busy: Boolean = false,
+    val updatingUnitIds: Set<String> = emptySet(),
     val storageError: Boolean = false,
     val errorSource: OrderErrorSource = OrderErrorSource.OPERATION,
     val trackingWarning: TrackingWarning? = null,
@@ -38,6 +39,7 @@ internal data class OrderUiState(
     val canCancelOrder: Boolean = false,
     val operationMessage: String? = null,
     val canSimulateLineStatus: Boolean = false,
-    val closureReadiness: ClosureReadiness? = null
+    val closureReadiness: ClosureReadiness? = null,
+    val refreshing: Boolean = false
 )
 

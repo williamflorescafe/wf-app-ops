@@ -37,7 +37,7 @@ internal fun OrdersUnavailableScreen() {
     var owner by rememberSaveable { mutableIntStateOf(0) }
     var status by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        WfScreenTitle(stringResource(R.string.ops_orders), stringResource(R.string.orders_last_two_days))
+        WfScreenTitle(stringResource(R.string.ops_orders))
         OrderSearchField(search, stringResource(R.string.orders_search),
             Modifier.fillMaxWidth().padding(horizontal = WfSpacing.lg, vertical = WfSpacing.sm))
         WfSegmentedControl(

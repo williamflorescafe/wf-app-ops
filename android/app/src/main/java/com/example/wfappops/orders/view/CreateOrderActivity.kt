@@ -59,10 +59,12 @@ class CreateOrderActivity : ComponentActivity() {
                 ReadyProductNotifications(ReadyNotificationRecipient(storageId, workerId, workerName))
                 val state by order.uiState.collectAsStateWithLifecycle()
                 val catalog by order.catalogState.collectAsStateWithLifecycle()
-                LaunchedEffect(order) {
+                LaunchedEffect(order, state.visit?.remoteOrderId, state.visit?.remoteTableId) {
                     lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-                        order.refreshRemote()
-                        while (true) { kotlinx.coroutines.delay(30_000); order.refreshRemote() }
+                        while (true) {
+                            kotlinx.coroutines.delay(if (order.uiState.value.visit?.remoteOrderId == null) 60_000L else 30_000L)
+                            order.refreshRemote()
+                        }
                     }
                 }
                 LaunchedEffect(state.sessionExpired) {

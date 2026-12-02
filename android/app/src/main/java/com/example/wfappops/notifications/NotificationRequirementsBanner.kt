@@ -63,6 +63,7 @@ internal fun NotificationRequirementNotice(issue: NotificationIssue, onConfigure
         NotificationIssue.PERMISSION -> R.string.notification_require_permission
         NotificationIssue.CHANNEL -> R.string.notification_require_channel
         NotificationIssue.DEVICE_SOUND -> R.string.notification_require_volume
+        NotificationIssue.MEDIA_VOLUME -> R.string.notification_require_media_volume
         NotificationIssue.DO_NOT_DISTURB -> R.string.notification_require_dnd
     }
     InlineMessage(

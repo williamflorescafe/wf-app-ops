@@ -1,6 +1,6 @@
 package com.example.wfappops.notifications
 
-internal enum class NotificationIssue { PERMISSION, CHANNEL, DEVICE_SOUND, DO_NOT_DISTURB }
+internal enum class NotificationIssue { PERMISSION, CHANNEL, DEVICE_SOUND, MEDIA_VOLUME, DO_NOT_DISTURB }
 
 /** Los equipos sin motor de vibración solo requieren las capacidades que realmente tienen. */
 internal data class NotificationReadiness(
