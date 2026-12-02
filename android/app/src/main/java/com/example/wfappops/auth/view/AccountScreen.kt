@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.example.wfappops.R
+import com.example.wfappops.BuildConfig
 import com.example.wfappops.auth.model.TeamBusiness
 import com.example.wfappops.auth.viewmodel.AccountNotice
 import com.example.wfappops.auth.viewmodel.AccountUiState
@@ -83,6 +84,17 @@ private fun LoginScreen(
         onLogin()
     }
     LoginSheetLayout(launching) {
+        if (BuildConfig.USE_SAMPLE_DATA) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+            Notice(state.notice)
+            WfButton(
+                text = stringResource(R.string.auth_dev_login),
+                onClick = submit,
+                isLoading = state.loading,
+                fullWidth = true
+            )
+            return@LoginSheetLayout
+        }
         Column(verticalArrangement = Arrangement.spacedBy(WfSpacing.sm)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {

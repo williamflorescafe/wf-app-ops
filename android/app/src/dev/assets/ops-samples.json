@@ -1,0 +1,51 @@
+{
+  "POST ops/auth/login": { "data": { "token": "ops-dev-local" } },
+  "POST ops/auth/logout": {},
+  "GET ops/me": { "data": { "email": "dev@example.invalid" } },
+  "GET ops/businesses": {
+    "data": [{ "id": "1", "name": "Café de ejemplo", "status": "available" }]
+  },
+  "GET ops/context": {
+    "data": {
+      "business": { "id": "1", "name": "Café de ejemplo" },
+      "employee": { "id": "1", "display_name": "Andrea Demo" },
+      "membership": { "id": "1" },
+      "locations": [{ "id": "1", "code": "DEV", "name": "Local de ejemplo" }],
+      "access_version": "1",
+      "location_scope": "all",
+      "permissions": ["pos.tables.view", "pos.menus.view", "pos.orders.view"]
+    }
+  },
+  "GET ops/locations/1/tables": {
+    "data": {
+      "location": { "id": "1", "code": "DEV", "name": "Local de ejemplo" },
+      "areas": [{
+        "id": "1", "name": "Salón",
+        "tables": [
+          { "id": "1", "code": "M01", "name": "Mesa 1", "seats": 2 },
+          { "id": "2", "code": "M02", "name": "Mesa 2", "seats": 4 }
+        ]
+      }]
+    }
+  },
+  "GET ops/locations/1/orders": { "data": [] },
+  "GET ops/locations/1/menu": {
+    "data": {
+      "location": { "id": "1", "code": "DEV", "name": "Local de ejemplo" },
+      "menu": { "id": "1", "name": "Carta de ejemplo" },
+      "generated_at": "2026-12-01T12:00:00Z",
+      "modifier_groups": [],
+      "categories": [{
+        "id": "1", "name": "Cafés", "subcategories": [],
+        "products": [{
+          "id": "10000000-0000-4000-8000-000000000001",
+          "name": "Capuchino", "available": true, "modifier_groups": [],
+          "variants": [{
+            "id": "20000000-0000-4000-8000-000000000001", "name": "Regular",
+            "price_minor": 900, "currency_code": "PEN", "available": true
+          }]
+        }]
+      }]
+    }
+  }
+}

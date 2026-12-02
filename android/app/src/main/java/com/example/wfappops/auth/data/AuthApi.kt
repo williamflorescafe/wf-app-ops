@@ -2,7 +2,7 @@ package com.example.wfappops.auth.data
 
 import com.example.wfappops.core.model.ApiException
 import android.content.Context
-import android.content.pm.ApplicationInfo
+import com.example.wfappops.BuildConfig
 import android.os.Build
 import android.util.Log
 import com.example.wfappops.auth.model.TeamBusiness
@@ -14,14 +14,13 @@ import com.example.wfappops.tables.TableArea
 import org.json.JSONException
 import org.json.JSONObject
 import java.net.URL
+import java.io.IOException
 import javax.net.ssl.HttpsURLConnection
 
 internal class AuthApi(context: Context) {
-    val isStaging = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-    private val baseUrl = if (isStaging) {
-        "https://stg-api.williamflorescafe.pe/v1"
-    } else {
-        "https://api.williamflorescafe.pe/v1"
+    val isStaging = BuildConfig.ENVIRONMENT == "STG"
+    private val samples by lazy {
+        context.assets.open("ops-samples.json").bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
     }
 
     fun login(email: String, password: String, deviceId: String): String {
@@ -183,8 +182,13 @@ internal class AuthApi(context: Context) {
         businessId: String? = null,
         accessVersion: String? = null
     ): String {
+        if (BuildConfig.USE_SAMPLE_DATA) {
+            return samples.optJSONObject("$method $path")?.toString()
+                ?: throw ApiException(404, "Esta operación no está disponible en los datos de ejemplo.")
+        }
         val startedAt = android.os.SystemClock.elapsedRealtime()
-        val connection = URL("$baseUrl/$path").openConnection() as HttpsURLConnection
+        val connection = URL("${BuildConfig.API_BASE_URL}/$path").openConnection() as HttpsURLConnection
+        var responseStatus: Int? = null
         try {
             connection.requestMethod = method
             connection.instanceFollowRedirects = false
@@ -204,6 +208,8 @@ internal class AuthApi(context: Context) {
             }
 
             val status = connection.responseCode
+            if (status < 100) throw IOException("La conexión terminó sin una respuesta HTTP válida.")
+            responseStatus = status
             if (isStaging) {
                 Log.d("OpsAuthApi", "$method /${path.substringBefore('?')} -> HTTP $status")
             }
@@ -222,7 +228,7 @@ internal class AuthApi(context: Context) {
             throw responseError(status, errorBody)
         } finally {
             if (isStaging) {
-                Log.d("OpsApiTiming", "$method /${path.substringBefore('?')} completed in ${android.os.SystemClock.elapsedRealtime() - startedAt} ms")
+                Log.d("OpsApiTiming", "$method /${path.substringBefore('?')} -> HTTP ${responseStatus ?: "sin respuesta"} in ${android.os.SystemClock.elapsedRealtime() - startedAt} ms")
             }
             connection.disconnect()
         }

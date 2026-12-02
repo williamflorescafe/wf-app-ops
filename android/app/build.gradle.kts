@@ -1,6 +1,16 @@
+import com.android.build.api.dsl.ApplicationProductFlavor
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+fun ApplicationProductFlavor.environment(label: String, apiUrl: String) {
+    dimension = "environment"
+    resValue("string", "app_name", label)
+    buildConfigField("String", "ENVIRONMENT", "\"${name.uppercase()}\"")
+    buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
+    buildConfigField("boolean", "USE_SAMPLE_DATA", apiUrl.isEmpty().toString())
 }
 
 android {
@@ -19,6 +29,21 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    flavorDimensions += "environment"
+    productFlavors {
+        create("dev") {
+            applicationIdSuffix = ".dev"
+            environment("WF OPS DEV", "")
+        }
+        create("stg") {
+            applicationIdSuffix = ".stg"
+            environment("WF OPS TEST", "https://stg-api.williamflorescafe.pe/v1")
+        }
+        create("prod") {
+            environment("WF OPS", "https://api.williamflorescafe.pe/v1")
+        }
+    }
+
     buildTypes {
         release {
             optimization {
@@ -34,6 +59,13 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
+    }
+}
+
+androidComponents {
+    beforeVariants(selector().withFlavor("environment" to "dev").withBuildType("release")) {
+        it.enable = false
     }
 }
 

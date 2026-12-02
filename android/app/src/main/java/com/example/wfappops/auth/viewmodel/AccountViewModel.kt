@@ -3,6 +3,7 @@ package com.example.wfappops.auth.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.wfappops.R
+import com.example.wfappops.BuildConfig
 import com.example.wfappops.auth.ActiveOpsAccess
 import com.example.wfappops.auth.OpsAccess
 import com.example.wfappops.auth.data.AccountRepository
@@ -84,15 +85,17 @@ internal class AccountViewModel(
         if (current.loading || current.signedIn) return
         val address = current.email.trim()
         val secret = current.password
-        val validation = validateLoginFields(address, secret)
-        val emailError = when (validation.email) {
-            LoginFieldIssue.REQUIRED -> text(R.string.auth_required)
-            LoginFieldIssue.INVALID_EMAIL -> text(R.string.auth_invalid_email)
-            null -> null
+        if (!BuildConfig.USE_SAMPLE_DATA) {
+            val validation = validateLoginFields(address, secret)
+            val emailError = when (validation.email) {
+                LoginFieldIssue.REQUIRED -> text(R.string.auth_required)
+                LoginFieldIssue.INVALID_EMAIL -> text(R.string.auth_invalid_email)
+                null -> null
+            }
+            val passwordError = if (validation.password != null) text(R.string.auth_required) else null
+            state.update { it.copy(emailError = emailError, passwordError = passwordError, notice = null) }
+            if (emailError != null || passwordError != null) return
         }
-        val passwordError = if (validation.password != null) text(R.string.auth_required) else null
-        state.update { it.copy(emailError = emailError, passwordError = passwordError, notice = null) }
-        if (emailError != null || passwordError != null) return
 
         runWork {
             val (active, saved) = repository.login(address, secret)
@@ -305,7 +308,8 @@ internal class AccountViewModel(
         ActiveOpsAccess.current = context?.let { OpsAccess(it.businessId) }
         state.update {
             it.copy(
-                businessContext = context, profileEmail = it.profileEmail.takeUnless { identityChanged },
+                // El primer contexto conserva el correo validado durante la restauración de la sesión.
+                businessContext = context, profileEmail = it.profileEmail.takeUnless { previous != null && identityChanged },
                 selectedLocationId = it.selectedLocationId.takeUnless { contextChanged },
                 tables = it.tables.takeUnless { contextChanged },
                 tablesFetchedAt = it.tablesFetchedAt.takeUnless { contextChanged },
